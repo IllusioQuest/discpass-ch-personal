@@ -1,0 +1,17 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+/katex/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Hashed build output never changes under the same name.
+/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/*.css
+  Cache-Control: public, max-age=31536000, immutable
+
+# Official exercise sheets: available to students, but kept out of search engines.
+/sheets/*
+  X-Robots-Tag: noindex, nofollow

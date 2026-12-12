@@ -1,0 +1,367 @@
+<header class="mb-5">
+  <p class="eyebrow">Concept map</p>
+  <h1 class="page-title mt-1">How the script fits together</h1>
+  <p class="lead mt-3">
+    All {{ concepts.length }} numbered definitions and results of the script, chapter by chapter.
+    Dots show how much exam weight depends on each one. Pick a concept to see what it builds on and
+    what builds on it — across chapters.
+  </p>
+</header>
+
+<div class="mb-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+  <div class="relative sm:w-80">
+    <label class="flex flex-col gap-1 text-sm text-muted"
+      >Find a concept
+      <input
+        class="field"
+        type="search"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        placeholder="e.g. Lagrange, 5.37, transitive"
+        role="combobox"
+        aria-controls="concept-results"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="matches().length > 0"
+      />
+    </label>
+    @if (matches().length > 0) {
+      <ul
+        id="concept-results"
+        role="listbox"
+        class="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
+      >
+        @for (m of matches(); track m.id) {
+          <li role="option" [attr.aria-selected]="false">
+            <button
+              type="button"
+              class="w-full px-3 py-2 text-left text-sm hover:bg-raised"
+              (click)="select(m.id)"
+            >
+              <strong>{{ m.citation }}</strong> · {{ m.label }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+  <label class="flex min-h-10 items-center gap-2 text-sm">
+    <input
+      type="checkbox"
+      class="size-4"
+      [checked]="relevantOnly()"
+      (change)="relevantOnly.set($any($event.target).checked)"
+    />
+    Only what exams use
+  </label>
+  <ul
+    class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted sm:ml-auto"
+    aria-label="Legend"
+  >
+    <li class="flex items-center gap-1.5">
+      <span class="badge-demo rounded-full border-[1.5px] border-muted px-1.5" aria-hidden="true"
+        >D</span
+      >
+      definition
+    </li>
+    <li class="flex items-center gap-1.5">
+      <span class="badge-demo rounded-sm border-[1.5px] border-muted px-1.5" aria-hidden="true"
+        >T</span
+      >
+      theorem, lemma (L), corollary (C)
+    </li>
+    <li class="flex items-center gap-1.5">
+      <span class="inline-flex gap-[3px]" aria-hidden="true"
+        ><span class="heat-dot"></span><span class="heat-dot"></span
+        ><span class="heat-dot off"></span
+      ></span>
+      exam weight
+    </li>
+  </ul>
+</div>
+
+<nav class="chapter-bar scroll-hint mb-4" aria-label="Chapters">
+  @for (g of groups; track g.ch.n) {
+    <button
+      type="button"
+      class="chapter-pill"
+      [style.--chapter]="g.ch.color"
+      [attr.aria-pressed]="chapter() === g.ch.n"
+      (click)="setChapter(g.ch.n)"
+    >
+      <span class="chapter-num" aria-hidden="true">{{ g.ch.n }}</span>
+      <span class="text-sm font-semibold leading-tight"
+        ><span class="sr-only">Chapter {{ g.ch.n }}: </span>{{ g.ch.short }}</span
+      >
+      <span class="chapter-meta">
+        {{ g.weight.toFixed(0) }}% of exam weight
+        @if (selected() && linkedPerChapter().get(g.ch.n); as k) {
+          · <span class="font-semibold text-ink">{{ k }} linked</span>
+        }
+      </span>
+    </button>
+  }
+</nav>
+
+<p class="sr-only" aria-live="polite">
+  Chapter {{ group().ch.n }}, {{ visibleCount() }} concepts shown
+</p>
+
+<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+  <div>
+    <h2 class="mb-3 font-serif text-xl font-semibold text-ink">
+      Chapter {{ group().ch.n }} · {{ group().ch.title }}
+    </h2>
+    <div class="sections">
+      @for (t of group().topics; track t.id) {
+        <section
+          class="section-card"
+          [style.--chapter]="group().ch.color"
+          [attr.aria-labelledby]="'sec-' + t.id"
+        >
+          <div class="section-head">
+            <h3 [id]="'sec-' + t.id" class="text-sm font-semibold leading-snug">
+              <a class="text-ink no-underline hover:text-brand" [routerLink]="['/topics', t.id]"
+                >§{{ t.id }} {{ t.title }}</a
+              >
+              @if (t.starred) {
+                <span
+                  class="font-normal text-muted"
+                  title="starred in the script: not exam material"
+                  >★</span
+                >
+              }
+            </h3>
+            <div class="mt-1.5 flex items-center gap-2">
+              <div class="weight-track flex-1" aria-hidden="true">
+                <div class="weight-fill" [style.width.%]="t.heat * 100"></div>
+              </div>
+              <span class="whitespace-nowrap text-right text-xs text-muted">{{
+                t.heat === 0 ? 'not in exams' : 'weight ' + (t.heat * 100).toFixed(0)
+              }}</span>
+            </div>
+          </div>
+          <ul class="mt-2 flex flex-col gap-0.5">
+            @for (c of t.shown; track c.id) {
+              @let st = nodeState(c.id);
+              <li>
+                <button
+                  type="button"
+                  class="concept-row"
+                  [attr.data-kind]="c.kind"
+                  [attr.data-state]="st"
+                  [attr.aria-pressed]="st === 'selected'"
+                  (click)="select(st === 'selected' ? undefined : c.id)"
+                >
+                  <span class="badge">{{ kindShort(c) }} {{ c.number }}</span>
+                  <span class="concept-name">{{ c.label }}</span>
+                  @if (st === 'ancestor') {
+                    <span class="relation-tag">needed</span>
+                  } @else if (st === 'descendant') {
+                    <span class="relation-tag">uses it</span>
+                  }
+                  <span class="sr-only">, exam weight {{ heatLevel(c) }} of 3</span>
+                  <span class="dots" aria-hidden="true">
+                    @for (d of [0, 1, 2]; track d) {
+                      <span class="heat-dot" [class.off]="d >= heatLevel(c)"></span>
+                    }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <p class="text-muted">No concept of this chapter is used by exam task types.</p>
+      }
+    </div>
+  </div>
+
+  <div
+    class="sheet-backdrop"
+    [class.is-open]="!!selected()"
+    (click)="select(undefined)"
+    aria-hidden="true"
+  ></div>
+  <aside
+    class="detail-panel"
+    [class.is-open]="!!selected()"
+    aria-live="polite"
+    aria-label="Selected concept"
+  >
+    @if (selected(); as s) {
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <app-chapter-chip [n]="s.chapter" [compact]="true" />
+          <h2 class="mt-1 font-serif text-xl font-semibold text-ink">{{ s.citation }}</h2>
+          <p class="text-sm text-muted">
+            {{ s.label }}
+            @if (s.starred) {
+              · not exam material (∗)
+            }
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn shrink-0 px-3"
+          (click)="select(undefined)"
+          aria-label="Close details"
+        >
+          ✕
+        </button>
+      </div>
+      <p class="mt-3"><app-rich-text [text]="s.statement" /></p>
+
+      @if (graph(); as g) {
+        <figure class="mt-4">
+          <svg
+            [attr.viewBox]="'0 0 312 ' + (g.height + 18)"
+            class="block w-full"
+            role="group"
+            aria-label="Neighbourhood graph: prerequisites on the left, uses on the right"
+          >
+            <text x="40" y="11" text-anchor="middle" font-size="9.5" fill="var(--muted)">
+              needs²
+            </text>
+            <text x="125" y="11" text-anchor="middle" font-size="9.5" fill="var(--muted)">
+              needs
+            </text>
+            <text x="295" y="11" text-anchor="middle" font-size="9.5" fill="var(--muted)">
+              used by
+            </text>
+            <g transform="translate(0 18)">
+              @for (e of g.edges; track $index) {
+                <path
+                  [attr.d]="
+                    'M' +
+                    e.x1 +
+                    ',' +
+                    e.y1 +
+                    ' C' +
+                    (e.x1 + 22) +
+                    ',' +
+                    e.y1 +
+                    ' ' +
+                    (e.x2 - 22) +
+                    ',' +
+                    e.y2 +
+                    ' ' +
+                    e.x2 +
+                    ',' +
+                    e.y2
+                  "
+                  fill="none"
+                  stroke="var(--line-strong, var(--muted))"
+                  stroke-opacity="0.6"
+                  stroke-width="1.5"
+                />
+              }
+              @for (n of g.nodes; track n.id) {
+                <g
+                  role="button"
+                  tabindex="0"
+                  class="graph-node cursor-pointer"
+                  [attr.aria-label]="conceptLabel(n.id)"
+                  (click)="select(n.id)"
+                  (keydown.enter)="select(n.id)"
+                  (keydown.space)="$event.preventDefault(); select(n.id)"
+                >
+                  <title>{{ conceptLabel(n.id) }}</title>
+                  <rect
+                    [attr.x]="n.x - 33"
+                    [attr.y]="n.y - 12"
+                    width="66"
+                    height="24"
+                    [attr.rx]="n.kind === 'definition' ? 12 : 4"
+                    [attr.fill]="n.id === s.id ? 'var(--ink)' : 'var(--surface)'"
+                    [attr.stroke]="chapterColor(n.chapter)"
+                    stroke-width="1.75"
+                  />
+                  <text
+                    [attr.x]="n.x"
+                    [attr.y]="n.y + 4"
+                    text-anchor="middle"
+                    font-size="12.5"
+                    font-weight="600"
+                    [attr.fill]="n.id === s.id ? 'var(--paper)' : 'var(--ink)'"
+                  >
+                    {{ n.label }}
+                  </text>
+                </g>
+              }
+            </g>
+          </svg>
+          @if (g.extra[0] + g.extra[1] + g.extra[3] > 0) {
+            <figcaption class="text-xs text-muted">
+              Showing up to 7 per column; the full lists are below.
+            </figcaption>
+          }
+        </figure>
+      }
+
+      <p class="mt-3 text-sm">
+        <a class="link" [routerLink]="['/topics', s.topic]">Section page §{{ s.topic }}</a>
+      </p>
+      @if (selectedTypes().length > 0) {
+        <h3 class="mt-4 text-sm font-semibold text-ink">Needed for exam task types</h3>
+        <ul class="mt-1 flex flex-col gap-1 text-sm">
+          @for (t of selectedTypes(); track t.type.id) {
+            <li>
+              <a class="link" [routerLink]="['/tasks', t.type.id]"
+                ><app-rich-text [text]="t.type.title"
+              /></a>
+              <span class="text-muted"
+                >· {{ t.examCount }} {{ t.examCount === 1 ? 'exam' : 'exams' }}</span
+              >
+            </li>
+          }
+        </ul>
+      }
+      <details class="mt-4 text-sm">
+        <summary class="cursor-pointer font-semibold text-ink">
+          Builds on ({{ s.deps.length }}) · used by ({{ s.usedBy.length }})
+        </summary>
+        <h3 class="mt-2 text-xs font-semibold text-muted uppercase">Builds on</h3>
+        <ul class="mt-1 flex flex-col gap-1">
+          @for (d of s.deps; track d) {
+            <li>
+              <button type="button" class="text-left hover:text-brand" (click)="select(d)">
+                {{ conceptLabel(d) }}
+              </button>
+            </li>
+          } @empty {
+            <li class="text-muted">A starting point.</li>
+          }
+        </ul>
+        <h3 class="mt-3 text-xs font-semibold text-muted uppercase">Used by</h3>
+        <ul class="mt-1 flex flex-col gap-1">
+          @for (u of s.usedBy; track u) {
+            <li>
+              <button type="button" class="text-left hover:text-brand" (click)="select(u)">
+                {{ conceptLabel(u) }}
+              </button>
+            </li>
+          } @empty {
+            <li class="text-muted">Nothing in the script builds on it directly.</li>
+          }
+        </ul>
+      </details>
+    } @else {
+      <h2 class="font-semibold text-ink">How to read the map</h2>
+      <ul class="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted">
+        <li>
+          Each row is one numbered item of the script: D = definition, T/L/C = theorem, lemma,
+          corollary.
+        </li>
+        <li>
+          Select a row: what it builds on is marked <strong class="text-ink">needed</strong>, what
+          builds on it <strong class="text-ink">uses it</strong>. The chapter buttons count linked
+          concepts in other chapters.
+        </li>
+        <li>
+          The bar under a section and the dots on a row show how much exam weight depends on it.
+        </li>
+        <li>Section titles link to the section pages with exam tasks, slides and sheets.</li>
+      </ul>
+    }
+  </aside>
+</div>

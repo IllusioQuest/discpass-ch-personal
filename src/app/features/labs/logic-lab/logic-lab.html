@@ -1,0 +1,298 @@
+<div class="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Logic tools">
+  <button
+    type="button"
+    role="tab"
+    class="btn"
+    [attr.aria-selected]="tab() === 'analyze'"
+    [attr.aria-pressed]="tab() === 'analyze'"
+    (click)="tab.set('analyze')"
+  >
+    Truth table &amp; normal forms
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="btn"
+    [attr.aria-selected]="tab() === 'compare'"
+    [attr.aria-pressed]="tab() === 'compare'"
+    (click)="tab.set('compare')"
+  >
+    Consequence &amp; equivalence
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="btn"
+    [attr.aria-selected]="tab() === 'resolution'"
+    [attr.aria-pressed]="tab() === 'resolution'"
+    (click)="tab.set('resolution')"
+  >
+    Resolution proof builder
+  </button>
+</div>
+<p class="mb-3 text-xs text-muted">
+  Input: atoms A, B, …; ¬ (or !, ~), ∧ (&amp;), ∨ (|), → (-&gt;), ↔ (&lt;-&gt;), ⊤/⊥ (1/0).
+  Precedence ¬ &gt; ∧ &gt; ∨ &gt; → &gt; ↔.
+</p>
+
+@switch (tab()) {
+  @case ('analyze') {
+    <div class="card">
+      <label class="text-sm text-muted" for="f-input">Formula F</label>
+      <input
+        id="f-input"
+        class="field mono mt-1 w-full text-base"
+        [value]="source()"
+        (input)="setSource($any($event.target).value)"
+        spellcheck="false"
+        autocomplete="off"
+      />
+      <div class="mt-2 flex flex-wrap gap-1">
+        @for (s of symbols; track s) {
+          <button type="button" class="btn mono px-3 py-1" (click)="setSource(source() + s)">
+            {{ s }}
+          </button>
+        }
+      </div>
+      @if (!parsed().ok) {
+        <p class="verdict-bad mt-2 text-sm">{{ $any(parsed()).error }}</p>
+      }
+    </div>
+    @if (analysis(); as a) {
+      <div class="mt-4 grid gap-4 lg:grid-cols-[auto_1fr]">
+        <section class="card" aria-labelledby="tt-title">
+          <h2 id="tt-title" class="font-semibold text-ink">Truth table</h2>
+          <div class="mt-2 max-h-96 overflow-auto">
+            <table class="data-table mono text-center">
+              <caption class="sr-only">
+                Truth table
+              </caption>
+              <thead>
+                <tr>
+                  @for (n of a.table.atoms; track n) {
+                    <th scope="col" class="text-center">{{ n }}</th>
+                  }
+                  <th scope="col" class="text-center">F</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of a.table.rows; track $index) {
+                  <tr>
+                    @for (b of rowBits(row, a.table.atoms); track $index) {
+                      <td class="text-center">{{ b }}</td>
+                    }
+                    <td class="text-center font-bold" [class.verdict-good]="row.values[0]">
+                      {{ row.values[0] ? 1 : 0 }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="card flex flex-col gap-3" aria-labelledby="nf-title">
+          <h2 id="nf-title" class="font-semibold text-ink">Analysis</h2>
+          <div class="overflow-x-auto">
+            <app-math [tex]="'F = ' + toTex(a.f)" [display]="true" />
+          </div>
+          <p>
+            F is <strong>{{ a.verdict }}</strong> ({{ a.models }} of
+            {{ a.table.rows.length }} assignments are models).
+          </p>
+          <p class="text-sm text-muted">
+            As written, F is {{ a.isCnf ? '' : 'not ' }}in CNF and {{ a.isDnf ? '' : 'not ' }}in
+            DNF.
+          </p>
+          <div>
+            <p class="text-sm font-semibold">Canonical DNF (one term per 1-row)</p>
+            <div class="overflow-x-auto"><app-math [tex]="a.dnf" [display]="true" /></div>
+          </div>
+          <div>
+            <p class="text-sm font-semibold">Canonical CNF (one clause per 0-row)</p>
+            <div class="overflow-x-auto"><app-math [tex]="a.cnf" [display]="true" /></div>
+          </div>
+          <p class="text-xs text-muted">
+            Canonical forms follow the proof of Theorem 6.4. Exams often ask for shorter forms —
+            simplify, then check equivalence in the “Consequence &amp; equivalence” tab.
+          </p>
+        </section>
+      </div>
+    }
+  }
+  @case ('compare') {
+    <div class="card grid gap-3 md:grid-cols-2">
+      <label class="flex flex-col gap-1 text-sm text-muted"
+        >Premises F₁; F₂; … (separate with ;)
+        <input
+          class="field mono text-base"
+          [value]="premises()"
+          (input)="premises.set($any($event.target).value)"
+          spellcheck="false"
+        />
+      </label>
+      <label class="flex flex-col gap-1 text-sm text-muted"
+        >Conclusion G
+        <input
+          class="field mono text-base"
+          [value]="conclusion()"
+          (input)="conclusion.set($any($event.target).value)"
+          spellcheck="false"
+        />
+      </label>
+    </div>
+    @if (comparison(); as c) {
+      <div class="card mt-4" aria-live="polite">
+        @if ('error' in c) {
+          <p class="verdict-bad text-sm">{{ c.error }}</p>
+        } @else {
+          <p>
+            @if (c.entails.holds) {
+              <strong class="verdict-good">✓ {{ '{' }}F₁, …{{ '}' }} ⊨ G</strong> — every assignment
+              satisfying all premises satisfies G.
+            } @else {
+              <strong class="verdict-bad">✗ Not a consequence.</strong> Counterexample:
+              {{ assignmentText(c.entails.witness) }} makes all premises true and G false.
+            }
+          </p>
+          @if (c.eq; as eq) {
+            <p class="mt-2">
+              @if (eq.holds) {
+                <strong class="verdict-good">✓ F ≡ G</strong> — equivalent.
+              } @else {
+                <strong>F ≢ G</strong>: they differ under {{ assignmentText(eq.witness) }}.
+              }
+            </p>
+          }
+          @if (c.back; as back) {
+            <p class="mt-2 text-sm text-muted">
+              Converse (G ⊨ premises):
+              {{ back.holds ? 'holds' : 'fails, e.g. under ' + assignmentText(back.witness) }}.
+            </p>
+          }
+        }
+      </div>
+    }
+  }
+  @case ('resolution') {
+    <div class="card">
+      <p class="text-sm text-muted">
+        To show M ⊨ G, the clause set of M ∪ {{ '{' }}¬G{{ '}' }} is built (Lemma 6.3) and you
+        derive the empty clause step by step. Leave the goal empty to refute M itself.
+      </p>
+      <div class="mt-3 grid gap-3 md:grid-cols-2">
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >Formulas M (separate with ;)
+          <input
+            class="field mono"
+            [value]="resPremises()"
+            (input)="resPremises.set($any($event.target).value)"
+            spellcheck="false"
+          />
+        </label>
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >Goal G (optional)
+          <input
+            class="field mono"
+            [value]="resGoal()"
+            (input)="resGoal.set($any($event.target).value)"
+            spellcheck="false"
+          />
+        </label>
+      </div>
+      <button type="button" class="btn btn-primary mt-3" (click)="startProof()">
+        Build clause set
+      </button>
+      @if (setupError(); as e) {
+        <p class="verdict-bad mt-2 text-sm">{{ e }}</p>
+      }
+    </div>
+
+    <section class="card mt-4" aria-labelledby="proof-title">
+      <h2 id="proof-title" class="font-semibold text-ink">Derivation</h2>
+      <p class="mt-1 text-xs text-muted">
+        Select two clauses, type their resolvent, add the step. Formulas not in CNF were converted
+        via their function table.
+      </p>
+      <ol class="mt-3 flex flex-col gap-1.5">
+        @for (line of proof(); track $index; let i = $index) {
+          <li>
+            <button
+              type="button"
+              class="flex w-full flex-wrap items-center gap-3 rounded-md border px-3 py-1.5 text-left"
+              [class.border-brand]="pick().includes(i)"
+              [class.bg-brand-soft]="pick().includes(i)"
+              [class.border-line]="!pick().includes(i)"
+              [attr.aria-pressed]="pick().includes(i)"
+              (click)="togglePick(i)"
+            >
+              <span class="mono w-8 text-sm text-muted">{{ i + 1 }}.</span>
+              <app-math [tex]="clauseTex(line.clause)" />
+              <span class="ml-auto text-xs text-muted">{{
+                line.from
+                  ? 'resolvent of ' + (line.from[0] + 1) + ', ' + (line.from[1] + 1)
+                  : 'given'
+              }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+      @if (!done()) {
+        <form class="mt-3 flex flex-wrap items-end gap-2" (submit)="addStep($event)">
+          <label class="flex flex-col gap-1 text-sm text-muted"
+            >Resolvent of
+            {{
+              pick().length === 2
+                ? pick()[0] + 1 + ' and ' + (pick()[1] + 1)
+                : '(select two clauses)'
+            }}
+            <input
+              class="field mono w-64"
+              [value]="candidate()"
+              (input)="candidate.set($any($event.target).value)"
+              placeholder="{A, ¬C}  or  {}"
+              spellcheck="false"
+            />
+          </label>
+          <button type="submit" class="btn btn-primary">Add step</button>
+          <button type="button" class="btn" (click)="showSolution()">Show a complete proof</button>
+        </form>
+      }
+      @if (stepMessage(); as m) {
+        <p
+          class="mt-3 text-sm font-medium"
+          [class.verdict-good]="m.ok"
+          [class.verdict-bad]="!m.ok"
+          role="status"
+        >
+          {{ m.text }}
+        </p>
+      }
+      @if (solution() === null) {
+        <p class="mt-3 text-sm">
+          No refutation exists: the clause set is satisfiable, so the consequence does
+          <strong>not</strong> hold.
+        </p>
+      }
+      @if (solution(); as s) {
+        <div class="mt-3 rounded-lg bg-raised p-3 text-sm">
+          <p class="font-semibold">One possible proof (from the clauses above):</p>
+          <ol class="mt-1 flex flex-col gap-1">
+            @for (st of s.steps; track $index) {
+              <li>
+                <app-math
+                  [tex]="
+                    clauseTex(s.clauses[st.from[0]]) +
+                    ',\\ ' +
+                    clauseTex(s.clauses[st.from[1]]) +
+                    ' \;\\vdash\; ' +
+                    clauseTex(s.clauses[st.result])
+                  "
+                />
+              </li>
+            }
+          </ol>
+        </div>
+      }
+    </section>
+  }
+}

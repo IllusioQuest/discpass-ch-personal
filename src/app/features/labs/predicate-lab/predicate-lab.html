@@ -1,0 +1,85 @@
+<div class="card">
+  <label class="text-sm text-muted" for="pred-input">Predicate-logic formula</label>
+  <input
+    id="pred-input"
+    class="field mono mt-1 w-full text-base text-ink"
+    [value]="source()"
+    (input)="source.set($any($event.target).value)"
+    spellcheck="false"
+    autocomplete="off"
+  />
+  <div class="mt-2 flex flex-wrap gap-1" aria-label="Insert symbol">
+    @for (s of symbols; track s) {
+      <button type="button" class="btn mono px-3 py-1" (click)="source.set(source() + s)">
+        {{ s }}
+      </button>
+    }
+  </div>
+  <p class="mt-2 text-xs text-muted">
+    Variables: u–z (e.g. x, y1). Predicates: capitalized (P, Q, R). Functions/constants: lower-case
+    other letters (f, g, a). As in the script, a quantifier binds as tightly as ¬: in
+    <span class="mono">∀x P(x) ∧ Q(x)</span> the second x is free.
+  </p>
+</div>
+
+<div class="card mt-4" aria-live="polite">
+  @if (parsed(); as p) {
+    @if (p.ok) {
+      <p class="eyebrow">Free symbols are underlined and bold</p>
+      <app-math [tex]="tex()" [display]="true" />
+      <p class="mt-2 text-sm text-muted">
+        As in the script (§6.6.3), the free symbols of a formula are all predicate symbols, all
+        function symbols (constants included) and every free occurrence of a variable. A structure
+        has to give a meaning to all of them.
+      </p>
+      @if (freeSyms(); as s) {
+        <dl class="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+          <dt class="font-semibold text-ink">Predicate symbols</dt>
+          <dd class="mono">{{ arityList(s.predicates) }}</dd>
+          <dt class="font-semibold text-ink">Function symbols</dt>
+          <dd class="mono">{{ functionSymbols().length ? arityList(functionSymbols()) : '—' }}</dd>
+          <dt class="font-semibold text-ink">Constants</dt>
+          <dd class="mono">
+            {{ constants().length ? arityList(constants()) : '—' }}
+          </dd>
+          <dt class="font-semibold text-ink">Variables with a free occurrence</dt>
+          <dd class="mono">{{ free().length ? free().join(', ') : 'none' }}</dd>
+        </dl>
+      }
+      <div class="table-wrap mt-3">
+        <table class="data-table">
+          <caption class="sr-only">
+            All variable occurrences
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="num">#</th>
+              <th scope="col">Variable</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of occurrences(); track o.id; let i = $index) {
+              <tr>
+                <td class="num">{{ i + 1 }}</td>
+                <td class="mono">{{ o.name }}</td>
+                <td>{{ o.binder ? 'after a quantifier' : 'in a term' }}</td>
+                <td [class.verdict-bad]="o.free">
+                  {{ o.binder ? 'binding' : o.free ? 'free' : 'bound' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="verdict-bad text-sm">{{ p.error }}</p>
+    }
+  }
+</div>
+<div class="mt-4 flex flex-wrap gap-2">
+  @for (e of examples; track e) {
+    <button type="button" class="chip mono" (click)="source.set(e)">{{ e }}</button>
+  }
+</div>

@@ -1,0 +1,156 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { CHAPTERS } from '@content/course';
+import { TASK_TYPE_BY_ID } from '@content/exams/task-types';
+import { DRILLS, makeExercise, type Exercise, type Feedback } from '@kernel/drills';
+import { TASK_GENERATORS } from '@kernel/tasks';
+import { ChapterChip } from '../../ui/chapter-chip/chapter-chip';
+import { MathTex } from '../../ui/math/math';
+import { RichText } from '../../ui/rich-text/rich-text';
+
+/** Seeds come from a simple counter mixed with a session salt — the kernel itself never draws randomness. */
+function nextSeed(previous: number): number {
+  return ((previous * 1103515245 + 12345) >>> 0) % 2147483647 || 1;
+}
+
+/** A new random seed; the app may use Math.random, the kernel never does. */
+function freshSeed(): number {
+  return 1 + Math.floor(Math.random() * 2147483646);
+}
+
+@Component({
+  selector: 'app-practice',
+  imports: [RouterLink, ChapterChip, MathTex, RichText],
+  templateUrl: './practice.html',
+})
+export class Practice {
+  /** Query params (router input binding). */
+  readonly drill = input<string>();
+  readonly seed = input<string>();
+
+  private readonly router = inject(Router);
+  protected readonly drills = DRILLS;
+  protected readonly generators = TASK_GENERATORS;
+  protected readonly chapters = CHAPTERS;
+
+  protected readonly current = signal<Exercise | undefined>(undefined);
+  protected readonly answer = signal('');
+  protected readonly multi = signal<ReadonlySet<string>>(new Set());
+  /** Pairs picked in the grid, as "a,b" keys. */
+  protected readonly pairSel = signal<ReadonlySet<string>>(new Set());
+  protected readonly feedback = signal<Feedback | undefined>(undefined);
+  protected readonly showSolution = signal(false);
+  protected readonly score = signal({ correct: 0, attempted: 0 });
+  protected readonly streak = signal(0);
+
+  protected readonly taskType = computed(() => {
+    const ex = this.current();
+    const d = DRILLS.find((x) => x.id === ex?.drill);
+    return d ? TASK_TYPE_BY_ID.get(d.taskType) : undefined;
+  });
+  protected readonly drillMeta = computed(() => DRILLS.find((d) => d.id === this.current()?.drill));
+
+  constructor() {
+    effect(() => {
+      const id = this.drill();
+      const seedParam = Number(this.seed());
+      untracked(() => {
+        if (!id || !DRILLS.some((d) => d.id === id)) {
+          this.current.set(undefined);
+          return;
+        }
+        const seed = Number.isInteger(seedParam) && seedParam > 0 ? seedParam : freshSeed();
+        if (this.current()?.drill === id && this.current()?.seed === seed) return;
+        this.load(id, seed);
+      });
+    });
+  }
+
+  private load(id: string, seed: number): void {
+    this.current.set(makeExercise(id, seed));
+    this.answer.set('');
+    this.multi.set(new Set());
+    this.pairSel.set(new Set());
+    this.feedback.set(undefined);
+    this.showSolution.set(false);
+  }
+
+  protected open(id: string): void {
+    void this.router.navigate([], { queryParams: { drill: id, seed: freshSeed() } });
+  }
+
+  protected next(): void {
+    const ex = this.current();
+    if (!ex) return;
+    void this.router.navigate([], { queryParams: { drill: ex.drill, seed: nextSeed(ex.seed) } });
+  }
+
+  protected toggle(option: string): void {
+    this.multi.update((set) => {
+      const copy = new Set(set);
+      if (copy.has(option)) copy.delete(option);
+      else copy.add(option);
+      return copy;
+    });
+  }
+
+  protected togglePair(a: string, b: string): void {
+    const ex = this.current();
+    const key = `${a},${b}`;
+    const next = new Set(this.pairSel());
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    this.pairSel.set(next);
+    // Keep the textual answer in sync, in the order of the domain.
+    const dom = ex?.pairDomain ?? [];
+    const ordered = dom.flatMap((x) => dom.map((y) => `${x},${y}`)).filter((k) => next.has(k));
+    this.answer.set(ordered.map((k) => `(${k})`).join(', '));
+  }
+
+  protected submit(event: Event): void {
+    event.preventDefault();
+    const ex = this.current();
+    if (!ex) return;
+    const value =
+      ex.kind === 'multi'
+        ? [...this.multi()].join(',')
+        : ex.pairDomain && this.answer().trim() === ''
+          ? '∅'
+          : this.answer();
+    if (ex.kind !== 'multi' && value.trim() === '') return;
+    const fb = ex.check(value);
+    const first = this.feedback() === undefined;
+    this.feedback.set(fb);
+    if (first) {
+      this.score.update((s) => ({
+        correct: s.correct + (fb.correct ? 1 : 0),
+        attempted: s.attempted + 1,
+      }));
+      this.streak.update((s) => (fb.correct ? s + 1 : 0));
+    }
+    if (fb.correct) this.showSolution.set(true);
+  }
+
+  protected reveal(): void {
+    const ex = this.current();
+    if (!ex) return;
+    if (this.feedback() === undefined) {
+      this.score.update((s) => ({ correct: s.correct, attempted: s.attempted + 1 }));
+      this.streak.set(0);
+      this.feedback.set({ correct: false, message: `Answer: ${ex.answer}` });
+    }
+    this.showSolution.set(true);
+  }
+
+  protected openTask(id: string): void {
+    void this.router.navigate(['/practice/tasks', id], { queryParams: { seed: freshSeed() } });
+  }
+
+  protected generatorsOf(chapter: number) {
+    return TASK_GENERATORS.filter((g) => g.chapter === chapter);
+  }
+
+  protected drillsOf(chapter: number) {
+    return DRILLS.filter((d) => d.chapter === chapter);
+  }
+}

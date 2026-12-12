@@ -1,0 +1,170 @@
+<div class="card">
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <label class="flex flex-col gap-1 text-sm text-muted"
+      >prime p (field ℤₚ)
+      <input
+        class="field mono"
+        inputmode="numeric"
+        [value]="pText()"
+        (input)="pText.set($any($event.target).value)"
+      />
+    </label>
+    <label class="flex flex-col gap-1 text-sm text-muted"
+      >a(x)
+      <input
+        class="field mono"
+        [value]="aText()"
+        (input)="aText.set($any($event.target).value)"
+        spellcheck="false"
+      />
+    </label>
+    <label class="flex flex-col gap-1 text-sm text-muted"
+      >b(x)
+      <input
+        class="field mono"
+        [value]="bText()"
+        (input)="bText.set($any($event.target).value)"
+        spellcheck="false"
+      />
+    </label>
+    <label class="flex flex-col gap-1 text-sm text-muted"
+      >modulus m(x)
+      <input
+        class="field mono"
+        [value]="mText()"
+        (input)="mText.set($any($event.target).value)"
+        spellcheck="false"
+      />
+    </label>
+  </div>
+  <p class="mt-2 text-xs text-muted">
+    Write polynomials like <span class="mono">2x^3 + x - 1</span> (coefficients are reduced mod p).
+    p must be a prime ≤ 31.
+  </p>
+  @if (p() === undefined) {
+    <p class="verdict-bad mt-2 text-sm">p must be a prime between 2 and 31.</p>
+  }
+  @if (p() !== undefined && (!a() || !b() || !m())) {
+    <p class="verdict-bad mt-2 text-sm">One of the polynomials could not be read.</p>
+  }
+</div>
+
+@if (arithmetic(); as r) {
+  <section class="card mt-4" aria-labelledby="arith-title">
+    <h2 id="arith-title" class="font-semibold text-ink">
+      In <app-math [tex]="'\\mathbb{Z}_{' + p() + '}[x]'" />
+    </h2>
+    <ul class="mt-3 flex flex-col gap-2 overflow-x-auto">
+      <li><app-math [tex]="'a(x) + b(x) = ' + tex(r.sum)" /></li>
+      <li><app-math [tex]="'a(x) \\cdot b(x) = ' + tex(r.product)" /></li>
+      @if (r.div; as d) {
+        <li>
+          <app-math [tex]="'a(x) = (' + tex(d.q) + ') \\cdot b(x) + (' + tex(d.r) + ')'" />
+          <span class="text-xs text-muted">(Theorem 5.25)</span>
+        </li>
+      }
+      @if (r.gcd; as g) {
+        <li>
+          <app-math
+            [tex]="
+              '\\gcd(a, b) = ' +
+              tex(g.g) +
+              ' = (' +
+              tex(g.u) +
+              ')\\,a(x) + (' +
+              tex(g.v) +
+              ')\\,b(x)'
+            "
+          />
+        </li>
+      }
+      <li>
+        Roots of a(x): <app-math [tex]="r.roots.length ? r.roots.join(', ') : '\\text{none}'" />
+      </li>
+      <li>
+        Factorization: <app-math [tex]="'a(x) = ' + r.factorTex" /> —
+        {{ r.irreducible ? 'irreducible' : r.degree < 1 ? 'constant' : 'reducible' }}
+        @if (r.degree >= 4 && !r.irreducible && r.roots.length === 0) {
+          <span class="text-sm text-muted">
+            (no roots, yet reducible — Corollary 5.30 only covers degrees 2 and 3!)</span
+          >
+        }
+      </li>
+    </ul>
+  </section>
+}
+
+@if (quotient(); as q) {
+  <section class="card mt-4" aria-labelledby="quot-title">
+    <h2 id="quot-title" class="font-semibold text-ink">
+      The ring <app-math [tex]="'\\mathbb{Z}_{' + p() + '}[x]_{' + tex(m()!) + '}'" />
+    </h2>
+    <p class="mt-2 text-sm">
+      {{ q.size }} elements ({{ p() }}<sup>{{ q.d }}</sup
+      >, Lemma 5.34).
+      @if (q.field) {
+        <strong class="verdict-good">A field</strong>, since m(x) is irreducible (Theorem 5.37); its
+        multiplicative group has {{ q.unitCount }} elements and is cyclic (Theorem 5.40).
+      } @else {
+        <strong class="verdict-bad">Not a field</strong>: m(x) has the factor
+        <app-math [tex]="tex(q.witness ?? [])" />.
+      }
+    </p>
+    @if (q.reduced; as red) {
+      <p class="mt-2 text-sm">
+        a(x) reduces to <app-math [tex]="tex(red)" />.
+        @if (q.inverse; as inv) {
+          Its inverse is <app-math [tex]="tex(inv)" /> (Lemma 5.36)
+          @if (q.order) {
+            ; its multiplicative order is {{ q.order
+            }}{{
+              q.field && q.order === q.unitCount ? ' — a generator of the multiplicative group' : ''
+            }}
+          }
+          .
+        } @else if (red.length > 0) {
+          It has no inverse: gcd(a, m) ≠ 1.
+        }
+      </p>
+    }
+    @if (q.elements.length > 0) {
+      <details class="mt-3">
+        <summary class="cursor-pointer text-sm font-medium text-brand">
+          Show all {{ q.size }} elements
+        </summary>
+        <div class="mt-2 overflow-x-auto text-sm">
+          <p><span class="text-muted">Units:</span> <app-math [tex]="list(q.units)" /></p>
+          @if (q.zeroDivisors.length > 0) {
+            <p class="mt-1">
+              <span class="text-muted">Zerodivisors:</span>
+              <app-math [tex]="list(q.zeroDivisors)" />
+            </p>
+          }
+        </div>
+      </details>
+    }
+  </section>
+}
+
+<section class="card mt-4" aria-labelledby="code-title">
+  <h2 id="code-title" class="font-semibold text-ink">Error-correcting codes</h2>
+  <label class="mt-2 flex flex-col gap-1 text-sm text-muted"
+    >Codewords (same length, separated by commas)
+    <input
+      class="field mono"
+      [value]="codeText()"
+      (input)="codeText.set($any($event.target).value)"
+      spellcheck="false"
+    />
+  </label>
+  @if (code(); as c) {
+    <p class="mt-2 text-sm">
+      {{ c.count }} codewords of length {{ c.n }}. Minimum distance
+      <strong>{{ c.d }}</strong> (attained by {{ c.pair[0] }} and {{ c.pair[1] }}), so the code
+      corrects up to <strong>{{ c.t }}</strong> error{{ c.t === 1 ? '' : 's' }} (Theorem 5.41: d ≥
+      2t + 1).
+    </p>
+  } @else {
+    <p class="verdict-bad mt-2 text-sm">Enter at least two codewords of equal length.</p>
+  }
+</section>

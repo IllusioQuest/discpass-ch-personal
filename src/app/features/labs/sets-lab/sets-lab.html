@@ -1,0 +1,47 @@
+<div class="card">
+  <label class="flex flex-col gap-1 text-sm text-muted" for="set-input">Set expression</label>
+  <input
+    id="set-input"
+    class="field mono mt-1 w-full text-base text-ink"
+    [value]="source()"
+    (input)="source.set($any($event.target).value)"
+    spellcheck="false"
+    autocomplete="off"
+  />
+  <div class="mt-2 flex flex-wrap gap-1" aria-label="Insert symbol">
+    @for (s of symbols; track s) {
+      <button type="button" class="btn mono px-3 py-1" (click)="source.set(source() + s)">
+        {{ s }}
+      </button>
+    }
+    <button type="button" class="btn px-3 py-1" (click)="source.set('')">Clear</button>
+  </div>
+  <p class="mt-2 text-xs text-muted">
+    Syntax: <span class="mono">∅</span> or <span class="mono">{{ '{' }}{{ '}' }}</span
+    >, numbers as atoms, pairs <span class="mono">(a, b)</span>, <span class="mono">P(…)</span> for
+    the power set, <span class="mono">×</span> (or *), <span class="mono">∪ ∩ \</span>. × binds
+    tighter than ∪ ∩ \.
+  </p>
+</div>
+
+<div class="card mt-4" aria-live="polite">
+  @if (result(); as r) {
+    @if (r.ok) {
+      <p class="eyebrow">
+        Result — {{ size(r.value) }} element{{ size(r.value) === 1 ? '' : 's' }}
+      </p>
+      <div class="mt-2 overflow-x-auto"><app-math [tex]="toTex(r.value)" [display]="true" /></div>
+    } @else {
+      <p class="verdict-bad text-sm">{{ r.error }}</p>
+    }
+  }
+</div>
+
+<div class="mt-4">
+  <p class="text-sm font-semibold text-ink">Try these classic traps</p>
+  <div class="mt-2 flex flex-wrap gap-2">
+    @for (e of examples; track e) {
+      <button type="button" class="chip mono" (click)="source.set(e)">{{ e }}</button>
+    }
+  </div>
+</div>

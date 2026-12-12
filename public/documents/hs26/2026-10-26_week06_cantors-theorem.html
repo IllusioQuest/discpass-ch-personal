@@ -1,0 +1,208 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cantor's Theorem</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@500;600&display=swap">
+<style>
+/* Layout: single reading column; proof first, then the ℕ grid as a figure, then an aside for the extra */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b1f27; --muted:#5d6574; --rule:#d9dde5;
+  --accent:#1f5f8b; --accent-soft:#dcebf5; --flip:#a3401f; --flip-soft:#f6e1d8; --one:#2b3240;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12151b; --surface:#1a1e26; --fg:#e4e7ee; --muted:#9aa2b1; --rule:#2e3442;
+  --accent:#7cb8e2; --accent-soft:#1d3346; --flip:#ee9a78; --flip-soft:#45261b; --one:#d6dbe5; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151b; --surface:#1a1e26; --fg:#e4e7ee; --muted:#9aa2b1; --rule:#2e3442;
+  --accent:#7cb8e2; --accent-soft:#1d3346; --flip:#ee9a78; --flip-soft:#45261b; --one:#d6dbe5; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:17px/1.6 var(--serif);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px}
+main{max-width:44rem;margin:0 auto;display:flex;flex-direction:column;gap:2.2rem}
+h1,h2{text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:2.1rem;font-weight:600}
+h2{font-size:1.3rem;font-weight:600}
+.eyebrow{font:600 .72rem/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:.6rem}
+p{margin:0}
+section{display:flex;flex-direction:column;gap:.9rem}
+.thm{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:1rem 1.2rem}
+.thm b{font-family:var(--sans);font-weight:600}
+.m{font-family:var(--serif);font-style:italic;white-space:nowrap}
+.set{font-style:normal}
+ol.steps{margin:0;padding-left:1.4rem;display:flex;flex-direction:column;gap:.55rem}
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.case{border:1px solid var(--rule);border-radius:6px;padding:.8rem 1rem;background:var(--surface);min-width:0}
+.case h3{margin:0 0 .4rem;font:600 .82rem/1.3 var(--sans);letter-spacing:.04em;color:var(--muted)}
+.chain{font-size:.97rem}
+.qed{text-align:right;color:var(--muted)}
+.note{font-size:.95rem;color:var(--muted)}
+/* grid */
+.grid-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:1rem}
+table{border-collapse:collapse;font-family:var(--mono);font-size:.95rem;font-variant-numeric:tabular-nums;margin:0 auto}
+th,td{width:2.4rem;height:2.2rem;text-align:center;padding:0}
+thead th{font-weight:600;color:var(--muted);font-size:.85rem}
+tbody th{text-align:right;padding-right:.8rem;font-weight:400;font-style:italic;font-family:var(--serif);white-space:nowrap;width:auto}
+td{color:var(--muted)}
+td.one{color:var(--one);font-weight:600}
+td.hit{background:var(--accent-soft);color:var(--accent);font-weight:600;outline:2px solid var(--accent);outline-offset:-3px;border-radius:4px}
+tr.b th{color:var(--flip);font-style:normal;font-family:var(--sans);font-weight:600}
+tr.b td{border-top:2px solid var(--fg)}
+tr.b td.flipped{background:var(--flip-soft);color:var(--flip);font-weight:600}
+tr.b td.free{color:var(--muted);background:repeating-linear-gradient(135deg,transparent 0 4px,var(--rule) 4px 5px)}
+
+td.dots,th.dots{color:var(--muted);width:1.6rem}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;font:500 .82rem/1.4 var(--sans);color:var(--muted);margin-top:.8rem;justify-content:center}
+.sw{display:inline-block;width:.85rem;height:.85rem;border-radius:3px;vertical-align:-2px;margin-right:.35rem}
+.caption{font-size:.93rem;color:var(--muted)}
+.sets{font-family:var(--mono);font-size:.85rem;color:var(--muted);display:grid;grid-template-columns:auto 1fr;gap:.15rem .9rem;margin-top:.4rem}
+#sets span:nth-child(odd){font-family:var(--serif);font-style:italic}
+/* extra */
+aside{border:1px dashed var(--accent);border-radius:6px;padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.8rem}
+.tag{align-self:flex-start;font:600 .7rem/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:var(--bg);padding:.35rem .55rem;border-radius:3px}
+.toggle{display:flex;gap:6px;flex-wrap:wrap}
+.toggle button{font:600 .85rem/1 var(--sans);padding:.55rem .8rem;border-radius:5px;border:1px solid var(--rule);background:var(--surface);color:var(--fg);cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.toggle button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:560px){.cases{grid-template-columns:1fr} h1{font-size:1.7rem} body{font-size:16px}}
+</style>
+
+<main>
+  <header>
+    <div class="eyebrow">Diskrete Mathematik · Cardinality</div>
+    <h1>Cantor's Theorem</h1>
+  </header>
+
+  <div class="thm"><b>Claim.</b> For every set <span class="m">A</span>, the sets <span class="m">A</span> and <span class="m">𝒫(A)</span> are not equinumerous.</div>
+
+  <section>
+    <div class="eyebrow">Proof</div>
+    <p>By contradiction. We show the stronger statement that <em>no</em> function <span class="m">f : A → 𝒫(A)</span> is surjective. Since every bijection is surjective, this rules out a bijection.</p>
+    <ol class="steps">
+      <li>Suppose <span class="m">f : A → 𝒫(A)</span> is surjective.</li>
+      <li>Define <span class="m">B = {x ∈ A | x ∉ f(x)}</span>.</li>
+      <li>By construction <span class="m">B ⊆ A</span>, so <span class="m">B ∈ 𝒫(A)</span>, which is the codomain of <span class="m">f</span>.</li>
+      <li>By surjectivity there exists some <span class="m">a ∈ A</span> with <span class="m">f(a) = B</span>. (It need not be unique.)</li>
+      <li>Since <span class="m">a ∈ A</span>, exactly one of <span class="m">a ∈ B</span> or <span class="m">a ∉ B</span> holds. We check both.</li>
+    </ol>
+    <div class="cases">
+      <div class="case">
+        <h3>CASE 1 · a ∈ B</h3>
+        <p class="chain">By the definition of <span class="m">B</span>, <span class="m">a ∉ f(a)</span>. Since <span class="m">f(a) = B</span>, this says <span class="m">a ∉ B</span>. Contradiction.</p>
+      </div>
+      <div class="case">
+        <h3>CASE 2 · a ∉ B</h3>
+        <p class="chain">Since <span class="m">f(a) = B</span>, we have <span class="m">a ∉ f(a)</span>. By the definition of <span class="m">B</span>, this means <span class="m">a ∈ B</span>. Contradiction.</p>
+      </div>
+    </div>
+    <p>Both cases are impossible, so no such <span class="m">a</span> exists, contradicting surjectivity. Hence no surjection <span class="m">A → 𝒫(A)</span> exists, and in particular no bijection. <span class="m">A</span> and <span class="m">𝒫(A)</span> are not equinumerous.</p>
+    <p class="qed">∎</p>
+    <p class="note">In short: <span class="m">B</span> is built to differ from <span class="m">f(x)</span> exactly at the element <span class="m">x</span>, for every <span class="m">x</span>. So <span class="m">B</span> cannot equal any <span class="m">f(x)</span>, i.e. <span class="m">B ∉ im(f)</span>.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">Picture for A = ℕ</div>
+    <h2>The diagonal argument</h2>
+    <p class="caption">Row <span class="m">f(n)</span> is the set <span class="m">f(n) ⊆ ℕ</span> written as a 0/1 indicator: the entry in column <span class="m">k</span> is 1 iff <span class="m">k ∈ f(n)</span>. The bottom row <span class="m">B</span> takes each highlighted entry and flips it.</p>
+    <div class="grid-wrap"><table id="grid" aria-label="Indicator table of f(0) to f(5) and the set B"></table>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:-2px"></span>entry used: is n ∈ f(n)?</span>
+        <span><span class="sw" style="background:var(--flip-soft)"></span>flipped into B</span>
+      </div>
+    </div>
+    <div class="sets" id="sets"></div>
+    <p class="caption" id="readout"></p>
+    <div class="thm"><b>Why the proof does not just say “take the diagonal”.</b> The picture only works because ℕ can be listed as 0, 1, 2, …, so <span class="m">A</span> fits along both axes as a sequence of rows and columns. For an uncountable set such as <span class="m">ℝ</span> or <span class="m">𝒫(ℕ)</span>, no such enumeration exists, so the table cannot be drawn with rows and columns indexed 0, 1, 2, …. The diagonal still exists abstractly, as the pairs <span class="m">(x, x)</span> in <span class="m">A × A</span>, but it cannot be listed or walked along step by step. The definition <span class="m">B = {x ∈ A | x ∉ f(x)}</span> is the abstract version of the same idea. It only asks, for each element <span class="m">x</span>, whether <span class="m">x ∈ f(x)</span>, and needs no ordering or counting of <span class="m">A</span>. That is why it works for sets of every cardinality, and the grid is just what it looks like in the countable case.</div>
+  </section>
+
+  <aside>
+    <span class="tag">Extra · beyond the exercise</span>
+    <h2>Nothing is special about the diagonal</h2>
+    <p>The diagonal is just the choice “row <span class="m">x</span> is tested at column <span class="m">x</span>”. We can instead test row <span class="m">x</span> at column <span class="m">g(x)</span> for any <strong>injection</strong> <span class="m">g : A → A</span>.</p>
+    <div class="thm"><b>Claim.</b> Let <span class="m">f : A → 𝒫(A)</span> be any function and <span class="m">g : A → A</span> injective. Then <span class="m">B<sub>g</sub> = {g(x) | x ∈ A, g(x) ∉ f(x)}</span> is not in the image of <span class="m">f</span>.</div>
+    <ol class="steps">
+      <li><b>B<sub>g</sub> is a valid candidate.</b> Every element <span class="m">g(x)</span> lies in <span class="m">A</span>, so <span class="m">B<sub>g</sub> ⊆ A</span>, i.e. <span class="m">B<sub>g</sub> ∈ 𝒫(A)</span>.</li>
+      <li><b>Key property: for every <span class="m">x ∈ A</span>, <span class="m">g(x) ∈ B<sub>g</sub> ⟺ g(x) ∉ f(x)</span>.</b><br>
+        (⇐) If <span class="m">g(x) ∉ f(x)</span>, then <span class="m">g(x) ∈ B<sub>g</sub></span> by definition.<br>
+        (⇒) If <span class="m">g(x) ∈ B<sub>g</sub></span>, the definition only gives some <span class="m">y</span> with <span class="m">g(y) = g(x)</span> and <span class="m">g(y) ∉ f(y)</span>. <em>Injectivity</em> gives <span class="m">y = x</span>, hence <span class="m">g(x) ∉ f(x)</span>.</li>
+      <li><b>Same case distinction as before.</b> Suppose <span class="m">f(a) = B<sub>g</sub></span> for some <span class="m">a ∈ A</span>, and ask whether <span class="m">g(a) ∈ B<sub>g</sub></span>.<br>
+        If yes: by step 2, <span class="m">g(a) ∉ f(a) = B<sub>g</sub></span>. Contradiction.<br>
+        If no: since <span class="m">f(a) = B<sub>g</sub></span>, we get <span class="m">g(a) ∉ f(a)</span>, so by step 2 <span class="m">g(a) ∈ B<sub>g</sub></span>. Contradiction.</li>
+      <li><b>Conclusion.</b> No such <span class="m">a</span> exists, so <span class="m">B<sub>g</sub> ∉ im(f)</span> and <span class="m">f</span> is not surjective.</li>
+    </ol>
+    <p>Injectivity is used only in step 2 (⇒), and surjectivity of <span class="m">g</span> is never used. Without injectivity the key property can fail: take <span class="m">g(0) = g(1) = 0</span> with <span class="m">f(0) = ∅</span> and <span class="m">f(1) = {0}</span>. Row 0 puts 0 into <span class="m">B<sub>g</sub></span>, but row 1 needed 0 kept out, so <span class="m">B<sub>g</sub></span> agrees with <span class="m">f(1)</span> at 0 and step 3 breaks.</p>
+    <p>Choosing <span class="m">g = id</span> gives exactly the original proof. We use the diagonal because it is the easiest choice: there is no extra function to define, step 2 holds trivially, and the condition reads simply <span class="m">x ∉ f(x)</span>.</p>
+    <p>The second example on the grid uses an injection that is <strong>not</strong> surjective:</p>
+    <p style="text-align:center"><span class="m">g : ℕ → ℕ, &nbsp; g(n) = 2n</span></p>
+    <div class="sets" style="grid-template-columns:repeat(6,auto);justify-content:center;gap:.15rem 1.2rem"><span>g(0) = 0</span><span>g(1) = 2</span><span>g(2) = 4</span><span>g(3) = 6</span><span>g(4) = 8</span><span>g(5) = 10</span></div>
+    <p>So row <span class="m">f(0)</span> is tested at column 0, row <span class="m">f(1)</span> at column 2, row <span class="m">f(2)</span> at column 4, and so on. <span class="m">B<sub>g</sub></span> contains <span class="m">g(n)</span> exactly when <span class="m">g(n) ∉ f(n)</span>. The odd numbers are never hit by <span class="m">g</span>, so those columns are never tested (hatched in the grid). That is fine: each row still has its own column where it disagrees with <span class="m">B<sub>g</sub></span>, which is all the argument needs. Injectivity matters, surjectivity does not.</p>
+    <div class="toggle" role="group" aria-label="Choose which entries to test">
+      <button id="btn-diag" aria-pressed="true">g(n) = n (diagonal)</button>
+      <button id="btn-swap" aria-pressed="false">g(n) = 2n (injection only)</button>
+    </div>
+    <p class="note">Switch the grid above to see the same construction with a different injection.</p>
+  </aside>
+</main>
+
+<script>
+const N = 6;
+const rows = [
+  {name:"f(0)", desc:"{0, 2, 4, …} (evens)", has:k=>k%2===0},
+  {name:"f(1)", desc:"ℕ", has:k=>true},
+  {name:"f(2)", desc:"∅", has:k=>false},
+  {name:"f(3)", desc:"{2, 3, 5, 7, …} (primes)", has:k=>[2,3,5,7,11,13].includes(k)},
+  {name:"f(4)", desc:"{0, 1, 2, 3}", has:k=>k<=3},
+  {name:"f(5)", desc:"{5}", has:k=>k===5},
+];
+const maps = { diag: n=>n, swap: n=>2*n };
+let mode = "diag";
+
+function render(){
+  const g = maps[mode];
+  const N = mode==="diag" ? 6 : 12;
+  const R = rows.length;
+  const t = document.getElementById("grid");
+  let h = "<thead><tr><th></th>";
+  for(let k=0;k<N;k++) h += `<th>${k}</th>`;
+  h += '<th class="dots">…</th></tr></thead><tbody>';
+  rows.forEach((r,n)=>{
+    h += `<tr><th>${r.name}</th>`;
+    for(let k=0;k<N;k++){
+      const v = r.has(k)?1:0;
+      const cls = [v?"one":"", g(n)===k?"hit":""].join(" ").trim();
+      h += `<td class="${cls}">${v}</td>`;
+    }
+    h += '<td class="dots">…</td></tr>';
+  });
+  h += '<tr><th class="dots" style="text-align:right;padding-right:.8rem">⋮</th>' + '<td class="dots">⋮</td>'.repeat(N) + '<td class="dots">⋱</td></tr>';
+  // B row: column k is determined by the unique row n with g(n)=k
+  const inB = [];
+  h += `<tr class="b"><th>${mode==="diag"?"B":"B<sub>g</sub>"}</th>`;
+  for(let k=0;k<N;k++){
+    const n = [...Array(R).keys()].find(n=>g(n)===k);
+    if(n===undefined){ h += `<td class="free">0</td>`; continue; }
+    const v = rows[n].has(k)?0:1;
+    if(v) inB.push(k);
+    h += `<td class="flipped">${v}</td>`;
+  }
+  h += '<td class="dots">…</td></tr></tbody>';
+  t.innerHTML = h;
+  const nm = mode==="diag"?"B":"B_g";
+  const diffs = rows.map((r,n)=>`${r.name} at ${g(n)}`).join(", ");
+  document.getElementById("readout").textContent =
+    `On the columns shown, ${nm} ∩ {0,…,${N-1}} = {${inB.join(", ")}}. ${nm} differs from ${diffs}, so it is none of these rows, and the same holds for every further row.` +
+    (mode==="swap" ? " The odd columns are never tested, since g only hits even numbers; they are simply not in B_g, and the argument does not care." : "");
+}
+document.getElementById("sets").innerHTML = rows.map(r=>`<span>${r.name} =</span><span>${r.desc}</span>`).join("");
+function setMode(m){
+  mode = m;
+  document.getElementById("btn-diag").setAttribute("aria-pressed", m==="diag");
+  document.getElementById("btn-swap").setAttribute("aria-pressed", m==="swap");
+  render();
+}
+document.getElementById("btn-diag").onclick=()=>setMode("diag");
+document.getElementById("btn-swap").onclick=()=>setMode("swap");
+render();
+</script>
+
+</body></html>

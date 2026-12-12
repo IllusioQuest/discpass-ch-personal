@@ -1,0 +1,70 @@
+@if (lab(); as l) {
+  <nav aria-label="Breadcrumb" class="mb-4 text-sm">
+    <a routerLink="/labs" class="link">Labs</a> / {{ l.title }}
+  </nav>
+  <header class="mb-6">
+    <div class="flex flex-wrap items-center gap-2">
+      <app-chapter-chip [n]="l.chapter" />
+      @for (s of l.sections; track s) {
+        <a class="chip" [routerLink]="['/topics', topicOf(s)]">{{ sectionLabel(s) }}</a>
+      }
+    </div>
+    <h1 class="page-title mt-3">{{ l.title }}</h1>
+    <p class="lead mt-2">{{ l.blurb }}</p>
+  </header>
+  @switch (l.id) {
+    @case ('sets') {
+      <app-sets-lab />
+    }
+    @case ('relations') {
+      <app-relations-lab />
+    }
+    @case ('countability') {
+      <app-countability-lab />
+    }
+    @case ('number-theory') {
+      <app-number-theory-lab />
+    }
+    @case ('groups') {
+      <app-groups-lab />
+    }
+    @case ('fields') {
+      <app-fields-lab />
+    }
+    @case ('logic') {
+      <app-logic-lab />
+    }
+    @case ('predicate') {
+      <app-predicate-lab />
+    }
+  }
+  <p class="mt-8 text-xs text-muted">
+    Every verdict on this page is computed by deterministic, tested code (no AI). Found a bug? Tell
+    your TA.
+  </p>
+} @else {
+  <header class="mb-6">
+    <p class="eyebrow">Labs</p>
+    <h1 class="page-title mt-1">Build intuition by experimenting</h1>
+    <p class="lead mt-3">
+      Interactive tools for the objects of the course. Change an input and every property,
+      counterexample and intermediate step updates instantly — ideal for checking your own exercise
+      solutions and for seeing <em>why</em>
+      a statement holds.
+    </p>
+  </header>
+  <ul class="grid gap-3 sm:grid-cols-2">
+    @for (l of labs; track l.id) {
+      <li>
+        <a
+          class="card flex h-full flex-col gap-2 no-underline hover:border-brand"
+          [routerLink]="['/labs', l.id]"
+        >
+          <app-chapter-chip [n]="l.chapter" />
+          <span class="text-lg font-semibold text-ink">{{ l.title }}</span>
+          <span class="text-sm text-muted">{{ l.blurb }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+}

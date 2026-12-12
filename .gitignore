@@ -42,3 +42,15 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Helper files
+/helper_files
+initial_prompt.md
+
+# Course material that must never be committed (copyright / VIS terms)
+/exams
+/script
+/exercise_sheets
+/ta_slides
+/public/sheets
+*.zip

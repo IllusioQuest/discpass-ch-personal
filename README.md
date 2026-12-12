@@ -1,59 +1,75 @@
-# discpass-ch
+# discpass.ch
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.7.
+Exam-preparation site for **Diskrete Mathematik** at ETH Zürich, run by Dario
+Patt (TA). Built from a part-by-part classification of all past exams
+(HS17 – FS26) and the full lecture notes. Every verdict a student sees is
+computed by deterministic, tested code — never by an LLM.
 
-## Development server
+Read [`CLAUDE.md`](CLAUDE.md) before contributing: it is the operating manual.
+Decisions live in [`docs/decisions/`](docs/decisions), open items in
+[`docs/open-questions.md`](docs/open-questions.md).
 
-To start a local development server, run:
+## What is on the site
+
+| Route | What it is |
+|---|---|
+| `/exams` | Exam analytics: points per chapter, chapter mix per exam, Maurer vs. Hofheinz, task types ranked by points, heat map, all exams |
+| `/tasks`, `/tasks/:id` | 50 recurring task types: recipe, pitfalls, script results, every past occurrence ("HS25 T2b") → VIS; self-rating |
+| `/map` | Concept map of all 262 numbered definitions/results by section, exam weight, and a neighbourhood graph of prerequisites |
+| `/topics`, `/topics/:id` | One page per script section: exam occurrences, concepts, slides, sheets, labs |
+| `/practice` | 13 generators of full exam-style tasks with computed worked solutions (not graded), and 19 drills of short questions checked by the kernel |
+| `/practice/tasks/:id?seed=` | One generated task, reproducible from its seed |
+| `/labs/:id` | Sets, relations, countability, number theory, groups, fields/codes, propositional logic (incl. resolution builder), predicate logic |
+| `/materials` | Session slides (committed) and HS26 exercise sheets (not committed) |
+| `/about` | Responsibility, disclaimer, AI-use transparency, sources, privacy |
+
+## Content rules (short version)
+
+- **Never commit** `exams/`, `script/`, `exercise_sheets/`, `ta_slides/` or
+  `public/sheets/` — all gitignored. Exams appear on the site only as
+  metadata (points, task types, own-words gists) and links to the VIS portal.
+- Exam classification: `src/content/exams/exams.ts` (tests check every point
+  total against the official cover pages). Task types and recipes:
+  `src/content/exams/task-types.ts`.
+- VIS deep links: paste per-exam URLs into
+  `src/content/exams/vis-links.ts` (needs an ETH login to look them up);
+  until then links fall back to the Diskrete Mathematik category page.
+
+## Publishing slides
+
+1. Add the file to `public/documents/hs26/` as `YYYY-MM-DD_weekNN_topic.pdf`.
+2. Add one entry to `COURSE_DOCUMENTS` in `src/content/documents.ts`.
+3. Tests check manifest ↔ files in both directions.
+
+Exercise sheets: copy them to `public/sheets/hs26/exercise-NN.pdf` (gitignored).
+Master solutions are never published; `npm run deploy` refuses to run if any
+other file is in that folder.
+
+## Development
 
 ```bash
-ng serve
+npm install
+npm start            # dev server on http://localhost:4200
+npm run build        # production build (also the typecheck gate)
+npm run test:kernel  # plain vitest: kernel, content invariants, manifest gate
+npm test             # Angular tests, incl. a smoke test rendering every route
+npm run format
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Layout: `src/kernel/` (pure TS, zero dependencies: number theory, algebra,
+relations, logic, sets, drill generators) · `src/content/` (typed course and
+exam data, analytics) · `src/app/` (shell, services, ui, lazy features).
 
-## Code scaffolding
+## Hosting and deployment
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Static SPA on **Cloudflare Pages** (free tier; ADR-0014). Deploys are made
+from the maintainer's machine so the gitignored exercise sheets are included:
 
 ```bash
-ng generate component component-name
+npx wrangler login        # once
+npm run deploy            # checks sheets are present, builds, uploads
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Then, once, in the Cloudflare dashboard: Pages project `discpass` → Custom
+domains → add `discpass.ch` (and `www.discpass.ch`). If the domain's DNS is not
+on Cloudflare, add the CNAME record the dashboard shows at your registrar.

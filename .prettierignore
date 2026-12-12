@@ -1,0 +1,11 @@
+/dist
+/.angular
+/coverage
+/node_modules
+package-lock.json
+/public/documents
+/.claude
+
+# Markdown in this repo is hand-wrapped at 80 columns (docs, ADRs); leave it
+# alone rather than letting Prettier rewrap prose and tables.
+*.md

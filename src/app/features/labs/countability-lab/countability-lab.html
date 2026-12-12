@@ -1,0 +1,157 @@
+<section class="card" aria-labelledby="diag-title">
+  <h2 id="diag-title" class="font-semibold text-ink">Cantor's diagonal argument</h2>
+  <p class="mt-1 text-sm text-muted">
+    Suppose someone claims the rows below begin a complete list f₀, f₁, f₂, … of all infinite binary
+    sequences (only the first {{ bits.length }} bits are shown). Flip the i-th bit of the i-th row:
+    the resulting sequence differs from row i at position i, so it is in nobody's row. Tap bits to
+    edit the list.
+  </p>
+  <div class="mt-3 overflow-x-auto">
+    <table
+      class="mono border-separate border-spacing-0.5 text-sm"
+      aria-label="List of sequences with highlighted diagonal"
+    >
+      <tbody>
+        @for (row of list(); track $index; let i = $index) {
+          <tr>
+            <th scope="row" class="pr-2 text-right text-xs text-muted">
+              f<sub>{{ i }}</sub>
+            </th>
+            @for (b of row; track $index; let j = $index) {
+              <td>
+                <button
+                  type="button"
+                  class="size-9 rounded border text-sm"
+                  [class.border-brand]="i === j"
+                  [class.bg-brand-soft]="i === j"
+                  [class.font-bold]="i === j"
+                  [class.border-line]="i !== j"
+                  [attr.aria-label]="'bit ' + j + ' of sequence ' + i + ': ' + b"
+                  (click)="flip(i, j)"
+                >
+                  {{ b }}
+                </button>
+              </td>
+            }
+            <td class="pl-1 text-muted">…</td>
+          </tr>
+        }
+        <tr>
+          <th scope="row" class="pr-2 pt-2 text-right text-xs font-semibold text-ink">new</th>
+          @for (b of diagonal(); track $index) {
+            <td class="pt-2">
+              <span
+                class="flex size-9 items-center justify-center rounded border-2 border-warn font-bold"
+                >{{ b }}</span
+              >
+            </td>
+          }
+          <td class="pl-1 pt-2 text-muted">…</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-3 flex flex-wrap gap-2">
+    <button type="button" class="btn btn-primary" (click)="addDiagonal()">
+      Add the new sequence to the list
+    </button>
+    <button type="button" class="btn" (click)="shuffle()">Random list</button>
+  </div>
+  @if (added() > 0) {
+    <p class="mt-2 text-sm" aria-live="polite">
+      You added the diagonal {{ added() }}× — and every time a fresh sequence escapes the list. No
+      list can ever be complete: <app-math tex="\{0,1\}^\infty" /> is uncountable (Theorem 3.23).
+    </p>
+  }
+  <p class="mt-3 text-xs text-muted">
+    Exam pattern: to show a set S is uncountable, either inject
+    <app-math tex="\{0,1\}^\infty" /> into S, or run this argument inside S — then check that the
+    diagonal object really belongs to S.
+  </p>
+</section>
+
+<section class="card mt-4" aria-labelledby="pair-title">
+  <h2 id="pair-title" class="font-semibold text-ink">
+    Why <app-math tex="\mathbb{N} \times \mathbb{N}" /> is countable
+  </h2>
+  <p class="mt-1 text-sm text-muted">
+    Walk the anti-diagonals a + b = 0, 1, 2, …: every pair gets a finite position. Drag the slider
+    to see the first k pairs.
+  </p>
+  <label class="mt-2 flex items-center gap-3 text-sm"
+    >pairs shown: {{ shown() }}
+    <input
+      type="range"
+      min="1"
+      max="36"
+      [value]="shown()"
+      (input)="shown.set(+$any($event.target).value)"
+      class="w-48"
+    />
+  </label>
+  <div class="mt-2 overflow-x-auto">
+    <table
+      class="mono border-separate border-spacing-0.5 text-xs"
+      aria-label="Enumeration of pairs (a, b)"
+    >
+      <thead>
+        <tr>
+          <th scope="col" class="p-1 text-muted">a \ b</th>
+          @for (b of grid[0]; track $index) {
+            <th scope="col" class="p-1 text-muted">{{ $index }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of grid; track $index; let a = $index) {
+          <tr>
+            <th scope="row" class="p-1 text-muted">{{ a }}</th>
+            @for (k of row; track $index) {
+              <td
+                class="size-9 rounded text-center"
+                [class.bg-brand]="k < shown()"
+                [class.text-paper]="k < shown()"
+                [class.bg-raised]="k >= shown()"
+              >
+                {{ k }}
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-2 text-sm">
+    Position of (a, b): <app-math tex="\tfrac{(a+b)(a+b+1)}{2} + b" /> — a bijection
+    <app-math tex="\mathbb{N} \times \mathbb{N} \to \mathbb{N}" />.
+  </p>
+</section>
+
+<section class="card mt-4" aria-labelledby="facts-title">
+  <h2 id="facts-title" class="font-semibold text-ink">Reference: which sets are countable?</h2>
+  <div class="table-wrap mt-2">
+    <table class="data-table">
+      <caption class="sr-only">
+        Standard countable and uncountable sets
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Set</th>
+          <th scope="col">Countable?</th>
+          <th scope="col">Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of facts; track f.set) {
+          <tr>
+            <td><app-math [tex]="f.set" /></td>
+            <td [class.verdict-good]="f.countable" [class.verdict-bad]="!f.countable">
+              {{ f.countable ? 'countable' : 'uncountable' }}
+            </td>
+            <td class="text-sm">{{ f.why }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

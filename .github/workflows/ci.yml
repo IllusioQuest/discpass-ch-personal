@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, test, format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Typecheck: the production build is the strictest check we have
+      # (templates included) until a linter is approved.
+      - name: Build
+        run: npm run build
+
+      # Pure layers: kernel, content invariants, and the manifest ↔ files
+      # consistency gate required by ADR-0010.
+      - name: Kernel, content and manifest tests
+        run: npm run test:kernel
+
+      - name: Component tests
+        run: npm test
+
+      - name: Formatting
+        run: npm run format:check
+
+      # TODO(open-questions #2): add the lint gate once angular-eslint is
+      # approved. It also carries the kernel-purity boundary rule (ADR-0005),
+      # which is enforced by review until then.

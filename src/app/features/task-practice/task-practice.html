@@ -1,0 +1,91 @@
+@if (generator(); as g) {
+  <nav class="mb-4 flex flex-wrap items-center gap-2 text-sm" aria-label="Task context">
+    <a class="link" routerLink="/practice">← Practice</a>
+    <app-chapter-chip [n]="g.chapter" />
+    @for (t of taskTypes(); track t.id) {
+      <a class="chip" [routerLink]="['/tasks', t.id]"><app-rich-text [text]="t.title" /></a>
+    }
+  </nav>
+
+  <header class="mb-5">
+    <p class="eyebrow">Exam-style task</p>
+    <h1 class="page-title mt-1"><app-rich-text [text]="g.title" /></h1>
+    <p class="mt-3 max-w-prose text-sm text-muted">
+      Work it out on paper first, then open the solution part by part. Solutions are computed, not
+      written by hand, and several answers can be correct (another derivation, another CNF, another
+      order of steps).
+    </p>
+  </header>
+
+  <fieldset class="mb-4">
+    <legend class="mb-2 text-sm font-medium text-ink">Difficulty</legend>
+    <div class="level-group" role="radiogroup" aria-label="Difficulty">
+      @for (l of levels(); track l.id) {
+        <label class="level-option" [class.level-active]="activeLevel() === l.id" [title]="l.hint">
+          <input
+            type="radio"
+            name="level"
+            class="sr-only"
+            [value]="l.id"
+            [checked]="activeLevel() === l.id"
+            (change)="setLevel(l.id)"
+          />
+          {{ l.label }}
+        </label>
+      }
+    </div>
+    <p class="mt-2 text-xs text-muted">
+      {{ activeLevelInfo()?.hint }} A new level gives a new task.
+    </p>
+  </fieldset>
+
+  @if (task(); as t) {
+    <article class="card flex flex-col gap-5" aria-labelledby="task-heading">
+      <h2 id="task-heading" class="sr-only">Task</h2>
+      @if (t.intro.length) {
+        <app-task-blocks [blocks]="t.intro" />
+      }
+      @for (part of t.parts; track part.label) {
+        <section class="border-t border-line pt-4" [attr.aria-labelledby]="'part-' + part.label">
+          <div class="flex gap-3">
+            <h3 [id]="'part-' + part.label" class="shrink-0 font-semibold text-ink">
+              ({{ part.label }})
+            </h3>
+            <div class="min-w-0 flex-1"><app-task-blocks [blocks]="part.prompt" /></div>
+          </div>
+          <button
+            type="button"
+            class="btn mt-3"
+            [attr.aria-expanded]="open().has(part.label)"
+            [attr.aria-controls]="'sol-' + part.label"
+            (click)="toggle(part.label)"
+          >
+            {{ open().has(part.label) ? 'Hide solution' : 'Show solution' }}
+          </button>
+          @if (open().has(part.label)) {
+            <div [id]="'sol-' + part.label" class="mt-3 rounded-lg bg-raised p-4 text-sm">
+              <p class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+                Solution ({{ part.label }})
+              </p>
+              <app-task-blocks [blocks]="part.solution" />
+            </div>
+          }
+        </section>
+      }
+    </article>
+
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <button type="button" class="btn btn-primary" (click)="next()">New task →</button>
+      <button type="button" class="btn" (click)="toggleAll()">
+        {{ allOpen() ? 'Hide all solutions' : 'Show all solutions' }}
+      </button>
+      <span class="ml-auto text-xs text-muted">
+        {{ activeLevelInfo()?.label }} · seed {{ activeSeed() }}. The URL reproduces exactly this
+        task.
+      </span>
+    </div>
+  }
+} @else {
+  <h1 class="page-title">Unknown task</h1>
+  <p class="mt-3"><a class="link" routerLink="/practice">Back to practice</a></p>
+}

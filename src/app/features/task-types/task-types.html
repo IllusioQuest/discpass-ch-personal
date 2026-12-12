@@ -1,0 +1,99 @@
+<header class="mb-6">
+  <p class="eyebrow">Task types</p>
+  <h1 class="page-title mt-1">The recurring exam tasks</h1>
+  <p class="lead mt-3">
+    Every past exam part belongs to one of these types. Each comes with a solution recipe, typical
+    pitfalls, the script results you need, and every past occurrence (e.g. "HS25 T2b" = exam HS25,
+    task 2, part b) linked to the VIS exam portal. Point shares are weighted towards recent exams
+    (see <a class="link" routerLink="/exams">Exams</a>). Rate yourself on each type — your ratings
+    stay in this browser.
+  </p>
+</header>
+
+<section class="card mb-6" aria-labelledby="progress-title">
+  <h2 id="progress-title" class="font-semibold text-ink">Your self-assessment</h2>
+  <p class="mt-1 text-sm text-muted">
+    {{ progress().counts[3] }} confident · {{ progress().counts[2] }} shaky ·
+    {{ progress().counts[1] }} can't do yet · {{ progress().counts[0] }} not rated (of
+    {{ progress().total }})
+  </p>
+  <div class="mt-2 flex h-2 overflow-hidden rounded bg-raised" aria-hidden="true">
+    <span class="bg-good" [style.width.%]="(progress().counts[3] / progress().total) * 100"></span>
+    <span class="bg-warn" [style.width.%]="(progress().counts[2] / progress().total) * 100"></span>
+    <span class="bg-bad" [style.width.%]="(progress().counts[1] / progress().total) * 100"></span>
+  </div>
+</section>
+
+<div class="mb-5 flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
+  <label class="flex flex-col gap-1 text-sm text-muted md:w-64">
+    Search
+    <input
+      class="field"
+      type="search"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+      placeholder="e.g. resolution, countable"
+    />
+  </label>
+  <label class="flex flex-col gap-1 text-sm text-muted">
+    Chapter
+    <select class="field" [value]="chapter()" (change)="setChapter($any($event.target).value)">
+      <option value="0">All chapters</option>
+      @for (ch of chapters; track ch.n) {
+        <option [value]="ch.n">Ch. {{ ch.n }} · {{ ch.short }}</option>
+      }
+    </select>
+  </label>
+  <label class="flex flex-col gap-1 text-sm text-muted">
+    Sort by
+    <select class="field" [value]="sort()" (change)="sort.set($any($event.target).value)">
+      <option value="points">Share of exam points</option>
+      <option value="presence">How often it appears</option>
+      <option value="chapter">Chapter</option>
+    </select>
+  </label>
+  <label class="flex min-h-10 items-center gap-2 text-sm text-ink">
+    <input
+      type="checkbox"
+      class="size-4"
+      [checked]="onlyWeak()"
+      (change)="onlyWeak.set($any($event.target).checked)"
+    />
+    Hide types I'm confident in
+  </label>
+</div>
+
+<p class="sr-only" aria-live="polite">{{ rows().length }} task types shown</p>
+<ul class="grid gap-3 md:grid-cols-2">
+  @for (s of rows(); track s.type.id) {
+    @let level = confidence.all().get(s.type.id) ?? 0;
+    <li class="card flex flex-col gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <app-chapter-chip [n]="s.type.chapter" [compact]="true" />
+        <span class="chip">{{ s.examCount }}/{{ examCount }} exams</span>
+        <span class="chip">≈ {{ s.meanPercent.toFixed(1) }}% of points</span>
+        @if (level > 0) {
+          <span class="chip" [class.verdict-good]="level === 3" [class.verdict-bad]="level === 1">{{
+            levelLabel[level]
+          }}</span>
+        }
+      </div>
+      <h2 class="text-lg font-semibold leading-snug">
+        <a [routerLink]="['/tasks', s.type.id]" class="text-ink no-underline hover:text-brand"
+          ><app-rich-text [text]="s.type.title"
+        /></a>
+      </h2>
+      <p class="text-sm text-muted"><app-rich-text [text]="s.type.summary" /></p>
+      <p class="mt-auto flex flex-wrap gap-1.5 pt-1 text-xs">
+        <span class="sr-only">Recent occurrences:</span>
+        @for (o of recent(s.type.id); track o.ref) {
+          <a class="chip mono" [href]="vis(o.exam)" target="_blank" rel="noopener noreferrer"
+            >{{ o.ref }}<span class="sr-only"> (VIS exam portal, new tab)</span></a
+          >
+        }
+      </p>
+    </li>
+  } @empty {
+    <li class="text-muted">No task type matches.</li>
+  }
+</ul>

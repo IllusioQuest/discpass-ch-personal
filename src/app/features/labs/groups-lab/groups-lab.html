@@ -1,0 +1,181 @@
+<div class="card flex flex-wrap items-end gap-3">
+  <label class="flex flex-col gap-1 text-sm text-muted">
+    Structure
+    <select class="field" (change)="setKind($any($event.target).value)">
+      <option value="zn" [selected]="kind() === 'zn'">ℤₙ with ⊕ (addition mod n)</option>
+      <option value="znstar" [selected]="kind() === 'znstar'">
+        ℤₙ* with ⊙ (multiplication mod n)
+      </option>
+      <option value="product" [selected]="kind() === 'product'">ℤₙ × ℤₘ</option>
+      <option value="s3" [selected]="kind() === 's3'">S₃ (permutations of 3 elements)</option>
+      <option value="custom" [selected]="kind() === 'custom'">ℤₙ with a custom operation</option>
+    </select>
+  </label>
+  @if (kind() !== 's3') {
+    <label class="flex flex-col gap-1 text-sm text-muted"
+      >n
+      <input
+        class="field mono w-20"
+        type="number"
+        min="1"
+        max="30"
+        [value]="n()"
+        (input)="setN($any($event.target).value, 'n')"
+    /></label>
+  }
+  @if (kind() === 'product') {
+    <label class="flex flex-col gap-1 text-sm text-muted"
+      >m
+      <input
+        class="field mono w-20"
+        type="number"
+        min="1"
+        max="8"
+        [value]="m2()"
+        (input)="setN($any($event.target).value, 'm2')"
+    /></label>
+  }
+  @if (kind() === 'custom') {
+    <label class="flex flex-col gap-1 text-sm text-muted"
+      >a ∗ b = (mod n, n ≤ 16)
+      <input
+        class="field mono w-56"
+        [value]="op()"
+        (input)="op.set($any($event.target).value)"
+        spellcheck="false"
+      />
+    </label>
+  }
+</div>
+
+@if (algebra(); as g) {
+  @if (analysis(); as a) {
+    <section class="card mt-4" aria-live="polite">
+      <p class="text-lg font-semibold">
+        <app-math [tex]="a.g.name" /> —
+        <span [class.verdict-good]="a.isGroup" [class.verdict-bad]="!a.isGroup">{{
+          a.c.kind === 'group'
+            ? 'a group'
+            : a.c.kind === 'monoid'
+              ? 'a monoid, not a group'
+              : a.c.kind === 'semigroup'
+                ? 'associative, no neutral element'
+                : 'not even associative'
+        }}</span>
+      </p>
+      @if (!a.isGroup) {
+        <p class="mt-1 text-sm">{{ failureText() }}</p>
+      }
+      <p class="mt-1 text-sm text-muted">
+        Order {{ a.size }} ·
+        @if (a.comm.holds) {
+          commutative
+        } @else {
+          not commutative: {{ a.g.labels[a.comm.witness[0]] }} ∗
+          {{ a.g.labels[a.comm.witness[1]] }} ≠ {{ a.g.labels[a.comm.witness[1]] }} ∗
+          {{ a.g.labels[a.comm.witness[0]] }}
+        }
+        @if (a.isGroup) {
+          ·
+          {{
+            a.generators.length > 0
+              ? 'cyclic, ' +
+                a.generators.length +
+                ' generator' +
+                (a.generators.length === 1 ? '' : 's')
+              : 'not cyclic'
+          }}
+        }
+      </p>
+    </section>
+
+    @if (a.isGroup) {
+      <section class="card mt-4" aria-labelledby="elements-title">
+        <h2 id="elements-title" class="font-semibold text-ink">Elements and their orders</h2>
+        <p class="mt-1 text-xs text-muted">
+          Select an element to highlight the subgroup ⟨a⟩ it generates. Every order divides
+          {{ a.size }} (Lagrange, Corollary 5.9).
+        </p>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          @for (label of a.g.labels; track $index; let i = $index) {
+            <li>
+              <button
+                type="button"
+                class="btn mono"
+                [attr.aria-pressed]="selected() === i"
+                (click)="selected.set(selected() === i ? undefined : i)"
+              >
+                {{ label }} <span class="text-xs text-muted">ord {{ a.orders[i] }}</span>
+                @if (a.orders[i] === a.size) {
+                  <span class="text-xs verdict-good" title="generator">★</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+        @if (selected() !== undefined) {
+          <p class="mt-3 text-sm">
+            ⟨{{ a.g.labels[selected()!] }}⟩ =
+            <span class="mono">{{ '{' }}{{ highlightLabels() }}{{ '}' }}</span> — order
+            {{ highlight().size }}
+          </p>
+        }
+      </section>
+
+      <section class="card mt-4" aria-labelledby="subs-title">
+        <h2 id="subs-title" class="font-semibold text-ink">All {{ a.subs.length }} subgroups</h2>
+        <ul class="mt-2 flex flex-col gap-1 text-sm">
+          @for (s of a.subs; track $index) {
+            <li>
+              <span class="text-muted">order {{ s.length }}:</span>
+              <app-math [tex]="subgroupLabel(s)" />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (a.size <= 20) {
+      <section class="card mt-4" aria-labelledby="cayley-title">
+        <h2 id="cayley-title" class="font-semibold text-ink">Operation table</h2>
+        <div class="mt-2 overflow-x-auto">
+          <table class="mono border-collapse text-xs">
+            <caption class="sr-only">
+              Cayley table: row ∗ column
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" class="p-1.5 text-muted">∗</th>
+                @for (l of a.g.labels; track $index) {
+                  <th scope="col" class="p-1.5 text-muted">{{ l }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of a.g.table; track $index; let r = $index) {
+                <tr>
+                  <th scope="row" class="p-1.5 text-muted">{{ a.g.labels[r] }}</th>
+                  @for (v of row; track $index; let c = $index) {
+                    <td
+                      class="border border-line p-1.5 text-center"
+                      [class.bg-brand-soft]="highlight().has(r) && highlight().has(c)"
+                      [class.font-bold]="v === a.e"
+                    >
+                      {{ a.g.labels[v] }}
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-muted">
+          In a group every row and column is a permutation of the elements (cancellation, Lemma
+          5.3). The neutral element is bold.
+        </p>
+      </section>
+    }
+  } @else {
+    <p class="card verdict-bad mt-4 text-sm">{{ g }}</p>
+  }
+}

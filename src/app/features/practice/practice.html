@@ -1,0 +1,251 @@
+<header class="mb-6">
+  <p class="eyebrow">Practice</p>
+  <h1 class="page-title mt-1">Unlimited practice</h1>
+  <p class="lead mt-3">
+    Two kinds of practice, both generated fresh every time. <strong>Exam-style tasks</strong> are
+    full multi-part problems of the most frequent exam types, with complete worked solutions.
+    <strong>Short questions</strong> mirror the exam's answer-only part and are checked by
+    computation as you type your answer. No AI grading anywhere.
+  </p>
+</header>
+
+@if (current(); as ex) {
+  <div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
+    <a class="link" routerLink="/practice">← All practice</a>
+    @if (drillMeta(); as d) {
+      <app-chapter-chip [n]="d.chapter" />
+    }
+    @if (taskType(); as t) {
+      <a class="chip" [routerLink]="['/tasks', t.id]"
+        >Task type: <app-rich-text [text]="t.title"
+      /></a>
+    }
+    <span class="ml-auto text-muted" aria-live="polite">
+      Session: {{ score().correct }}/{{ score().attempted }} correct
+      @if (streak() >= 3) {
+        · streak {{ streak() }} 🔥
+      }
+    </span>
+  </div>
+
+  <article class="card" aria-labelledby="q-title">
+    <h2 id="q-title" class="text-lg font-semibold text-ink">
+      @if (drillMeta(); as d) {
+        <app-rich-text [text]="d.title" />
+      }
+    </h2>
+    <p class="mt-3"><app-rich-text [text]="ex.prompt" /></p>
+    @if (ex.display) {
+      <div class="my-4 overflow-x-auto rounded-lg bg-raised px-4 py-3">
+        <app-math [tex]="ex.display" [display]="true" />
+      </div>
+    }
+
+    <form class="mt-4 flex flex-col gap-3" (submit)="submit($event)">
+      @switch (ex.kind) {
+        @case ('multi') {
+          <fieldset class="flex flex-wrap gap-2">
+            <legend class="sr-only">Properties</legend>
+            @for (o of ex.options; track o) {
+              <label class="btn" [class.border-brand]="multi().has(o)">
+                <input
+                  type="checkbox"
+                  class="size-4"
+                  [checked]="multi().has(o)"
+                  (change)="toggle(o)"
+                  [disabled]="showSolution()"
+                />
+                {{ o }}
+              </label>
+            }
+          </fieldset>
+        }
+        @case ('single') {
+          <fieldset class="flex flex-wrap gap-2">
+            <legend class="sr-only">Choose one</legend>
+            @for (o of ex.options; track o) {
+              <label class="btn" [class.border-brand]="answer() === o">
+                <input
+                  type="radio"
+                  name="single"
+                  class="size-4"
+                  [checked]="answer() === o"
+                  (change)="answer.set(o)"
+                  [disabled]="showSolution()"
+                />
+                {{ o }}
+              </label>
+            }
+          </fieldset>
+        }
+        @default {
+          @if (ex.pairDomain; as dom) {
+            <fieldset>
+              <legend class="mb-2 text-sm text-muted">
+                Tap every pair (a, b) of your answer: row a, column b. Select nothing for ∅.
+              </legend>
+              <div class="table-wrap pair-grid-wrap">
+                <table class="pair-grid">
+                  <thead>
+                    <tr>
+                      <th scope="col"><span class="sr-only">row a, column b</span></th>
+                      @for (b of dom; track b) {
+                        <th scope="col">{{ b }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (a of dom; track a) {
+                      <tr>
+                        <th scope="row">{{ a }}</th>
+                        @for (b of dom; track b) {
+                          <td>
+                            <button
+                              type="button"
+                              class="pair-cell"
+                              [attr.aria-pressed]="pairSel().has(a + ',' + b)"
+                              [attr.aria-label]="'pair (' + a + ', ' + b + ')'"
+                              [disabled]="showSolution()"
+                              (click)="togglePair(a, b)"
+                            >
+                              {{ pairSel().has(a + ',' + b) ? '✓' : '' }}
+                            </button>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="mt-2 mono text-sm text-ink" aria-live="polite">
+                {{ answer() || '∅' }}
+              </p>
+            </fieldset>
+          } @else {
+            <label class="flex flex-col gap-1 text-sm text-muted">
+              Your answer <span class="text-xs">({{ ex.hint }})</span>
+              <input
+                class="field mono text-base text-ink"
+                [value]="answer()"
+                (input)="answer.set($any($event.target).value)"
+                [attr.inputmode]="ex.kind === 'int' ? 'numeric' : null"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                [disabled]="showSolution()"
+              />
+            </label>
+            @if (ex.kind === 'formula' || ex.kind === 'clause') {
+              <div class="flex flex-wrap gap-1" aria-label="Insert symbol">
+                @for (sym of ['¬', '∧', '∨', '→', '↔', '(', ')', '{', '}']; track sym) {
+                  <button
+                    type="button"
+                    class="btn px-3 py-1 mono"
+                    (click)="answer.set(answer() + sym)"
+                    [disabled]="showSolution()"
+                  >
+                    {{ sym }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        }
+      }
+      <div class="flex flex-wrap gap-2">
+        @if (!showSolution()) {
+          <button type="submit" class="btn btn-primary">Check</button>
+          <button type="button" class="btn" (click)="reveal()">Show solution</button>
+        } @else {
+          <button type="button" class="btn btn-primary" (click)="next()">Next question →</button>
+        }
+      </div>
+    </form>
+
+    @if (feedback(); as fb) {
+      <div
+        class="mt-4 rounded-lg border p-3"
+        [class.border-good]="fb.correct"
+        [class.border-bad]="!fb.correct"
+        role="status"
+      >
+        <p
+          class="font-semibold"
+          [class.verdict-good]="fb.correct"
+          [class.verdict-bad]="!fb.correct"
+        >
+          {{ fb.correct ? '✓ Correct' : '✗ Not yet' }}
+        </p>
+        <p class="mt-1 text-sm"><app-rich-text [text]="fb.message" /></p>
+      </div>
+    }
+
+    @if (showSolution()) {
+      <section class="mt-4 rounded-lg bg-raised p-4" aria-labelledby="sol-title">
+        <h3 id="sol-title" class="text-sm font-semibold text-ink">Worked solution</h3>
+        <ol class="mt-2 flex list-decimal flex-col gap-1.5 pl-5 text-sm">
+          @for (line of ex.solution; track $index) {
+            <li><app-rich-text [text]="line" /></li>
+          }
+        </ol>
+      </section>
+    }
+  </article>
+  <p class="mt-3 text-xs text-muted">
+    Question #{{ ex.seed }} — share the URL to give someone the same question.
+  </p>
+} @else {
+  <section class="mb-10" aria-labelledby="tasks-title">
+    <h2 id="tasks-title" class="section-title">Exam-style tasks</h2>
+    <p class="mt-1 mb-4 max-w-prose text-sm text-muted">
+      Solve on paper, then compare part by part. Not auto-graded: the solution shows one correct
+      way.
+    </p>
+    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      @for (g of generators; track g.id) {
+        <li>
+          <button
+            type="button"
+            class="card flex h-full w-full flex-col items-start gap-2 text-left hover:border-brand"
+            (click)="openTask(g.id)"
+          >
+            <app-chapter-chip [n]="g.chapter" [compact]="true" />
+            <span class="font-semibold text-ink"><app-rich-text [text]="g.title" /></span>
+            <span class="text-sm text-muted"><app-rich-text [text]="g.blurb" /></span>
+            <span class="mt-auto text-sm text-brand">New task →</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="drills-title">
+    <h2 id="drills-title" class="section-title">Short questions</h2>
+    <p class="mt-1 mb-4 max-w-prose text-sm text-muted">
+      Answer-only questions, as in the first exam tasks. Your answer is checked immediately.
+    </p>
+    @for (ch of chapters; track ch.n) {
+      @if (drillsOf(ch.n).length > 0) {
+        <div class="mb-6" role="group" [attr.aria-labelledby]="'drills-' + ch.n">
+          <h3 [id]="'drills-' + ch.n" class="mb-3 flex items-center gap-2 font-semibold text-ink">
+            <app-chapter-chip [n]="ch.n" />
+          </h3>
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            @for (d of drillsOf(ch.n); track d.id) {
+              <li>
+                <button
+                  type="button"
+                  class="card flex h-full w-full flex-col items-start gap-1 text-left hover:border-brand"
+                  (click)="open(d.id)"
+                >
+                  <span class="font-semibold text-ink"><app-rich-text [text]="d.title" /></span>
+                  <span class="text-sm text-brand">Start →</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    }
+  </section>
+}

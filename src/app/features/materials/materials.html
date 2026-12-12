@@ -1,0 +1,101 @@
+<header class="mb-6">
+  <p class="eyebrow">Materials</p>
+  <h1 class="page-title mt-1">Slides &amp; exercise sheets</h1>
+  <p class="lead mt-3">
+    Exercise-session slides by Dario Patt (group W, HS26) and this term's exercise sheets. The last
+    session's slides are not online yet — all of its topics are covered by the task types, labs and
+    concept map.
+  </p>
+</header>
+
+<div class="grid gap-8 lg:grid-cols-2">
+  <section aria-labelledby="slides-title">
+    <h2 id="slides-title" class="section-title mt-0">Exercise-session slides</h2>
+    <ol class="flex flex-col gap-3">
+      @for (w of weeks; track w.week) {
+        <li class="card">
+          <p class="eyebrow">Week {{ w.week }} · {{ format(w.latestSessionDate) }}</p>
+          <ul class="mt-2 flex flex-col gap-2">
+            @for (d of w.documents; track d.id) {
+              <li>
+                <a
+                  class="font-semibold text-ink no-underline hover:text-brand"
+                  [href]="d.file"
+                  target="_blank"
+                  rel="noopener"
+                  >{{ d.title
+                  }}<span class="sr-only"> ({{ kindLabel[d.kind] }}, opens in a new tab)</span></a
+                >
+                <span class="chip ml-2 text-xs">{{ kindLabel[d.kind] }}</span>
+                @if (d.summary) {
+                  <p class="text-sm text-muted">{{ d.summary }}</p>
+                }
+                @if (d.covers?.length) {
+                  <p class="mt-1 flex flex-wrap gap-1 text-xs">
+                    @for (c of d.covers; track c) {
+                      <a class="chip" [routerLink]="['/topics', topicOf(c)]">§{{ c }}</a>
+                    }
+                  </p>
+                }
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section aria-labelledby="sheets-title">
+    <h2 id="sheets-title" class="section-title mt-0">Exercise sheets HS26</h2>
+    <p class="mb-3 text-sm text-muted">
+      Official exercise sheets of the course (Prof. Hofheinz and team). Master solutions are only
+      available through the official course channels.
+    </p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="sr-only">
+          Exercise sheets
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="num">#</th>
+            <th scope="col">Topics</th>
+            <th scope="col">Files</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of sheets; track s.n) {
+            <tr>
+              <td class="num font-semibold">{{ s.n }}</td>
+              <td>
+                {{ s.topics }}
+                <p class="mt-1 flex flex-wrap gap-1 text-xs">
+                  @for (c of s.covers; track c) {
+                    <a class="chip" [routerLink]="['/topics', topicOf(c)]">§{{ c }}</a>
+                  }
+                </p>
+              </td>
+              <td class="whitespace-nowrap">
+                <a class="link" [href]="sheetFile(s.n)" target="_blank" rel="noopener"
+                  >Sheet<span class="sr-only"> {{ s.n }}</span></a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-4 text-sm text-muted">
+      Past exams with community solutions:
+      <a
+        class="link"
+        href="https://exams.vis.ethz.ch/category/DiskreteMathematik"
+        target="_blank"
+        rel="noopener noreferrer"
+        >VIS exam portal</a
+      >
+      (ETH login). Our <a class="link" routerLink="/exams">exam analytics</a> tell you which ones to
+      do first.
+    </p>
+  </section>
+</div>

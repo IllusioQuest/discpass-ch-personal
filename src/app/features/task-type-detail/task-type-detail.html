@@ -1,0 +1,163 @@
+@if (type(); as t) {
+  <nav aria-label="Breadcrumb" class="mb-4 text-sm">
+    <a routerLink="/tasks" class="link">Task types</a>
+  </nav>
+  <header class="mb-6">
+    <div class="flex flex-wrap items-center gap-2">
+      <app-chapter-chip [n]="t.chapter" />
+      @if (stats(); as s) {
+        <span class="chip">in {{ s.examCount }}/{{ examCount }} exams</span>
+        <span class="chip">≈ {{ s.meanPercent.toFixed(1) }}% of an exam's points</span>
+        <span class="chip">last seen {{ s.lastSeen }}</span>
+      }
+    </div>
+    <h1 class="page-title mt-3"><app-rich-text [text]="t.title" /></h1>
+    <p class="lead mt-3"><app-rich-text [text]="t.summary" /></p>
+    @if (generators().length || drills().length) {
+      <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Practise this">
+        @for (g of generators(); track g.id) {
+          <a
+            class="btn btn-primary no-underline"
+            [routerLink]="['/practice/tasks', g.id]"
+            [queryParams]="{ level: 'medium' }"
+          >
+            Practise: <app-rich-text [text]="g.title" /> →
+          </a>
+        }
+        @for (d of drills(); track d.id) {
+          <a class="btn no-underline" [routerLink]="['/practice']" [queryParams]="{ drill: d.id }">
+            Short questions: <app-rich-text [text]="d.title" /> →
+          </a>
+        }
+      </div>
+    }
+  </header>
+
+  <section class="card mb-6" aria-labelledby="rate-title">
+    <h2 id="rate-title" class="text-sm font-semibold text-ink">How well can you do this?</h2>
+    <div class="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="rate-title">
+      @for (l of levels; track l.value) {
+        <button
+          type="button"
+          role="radio"
+          class="btn"
+          [attr.aria-checked]="level() === l.value"
+          [attr.aria-pressed]="level() === l.value"
+          (click)="confidence.set(t.id, l.value)"
+        >
+          {{ l.label }}
+        </button>
+      }
+    </div>
+    <p class="mt-2 text-xs text-muted">
+      Stored only in this browser. Your ratings drive the filter on the task-type list.
+    </p>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <div>
+      <section aria-labelledby="recipe-title">
+        <h2 id="recipe-title" class="section-title mt-0">Recipe</h2>
+        <ol class="flex list-decimal flex-col gap-2 pl-6">
+          @for (step of t.recipe; track $index) {
+            <li><app-rich-text [text]="step" /></li>
+          }
+        </ol>
+      </section>
+
+      <section aria-labelledby="pitfalls-title">
+        <h2 id="pitfalls-title" class="section-title">Pitfalls</h2>
+        <ul class="flex list-disc flex-col gap-2 pl-6">
+          @for (p of t.pitfalls; track $index) {
+            <li><app-rich-text [text]="p" /></li>
+          }
+        </ul>
+      </section>
+
+      <section aria-labelledby="concepts-title">
+        <h2 id="concepts-title" class="section-title">Results to have on your notes</h2>
+        <ul class="flex flex-col gap-3">
+          @for (c of concepts(); track c.id) {
+            <li class="card">
+              <p class="text-sm font-semibold text-ink">
+                <a class="link" [routerLink]="['/map']" [queryParams]="{ c: c.id }">{{
+                  c.citation
+                }}</a>
+                <span class="font-normal text-muted"> · {{ c.label }}</span>
+              </p>
+              <p class="mt-1 text-sm"><app-rich-text [text]="c.statement" /></p>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <aside class="flex flex-col gap-4" aria-label="Related">
+      @if (lab(); as l) {
+        <a class="card block no-underline hover:border-brand" [routerLink]="['/labs', l.id]">
+          <p class="eyebrow">Interactive lab</p>
+          <p class="mt-1 font-semibold text-ink">{{ l.title }}</p>
+          <p class="text-sm text-muted">{{ l.blurb }}</p>
+        </a>
+      }
+      @if (drill(); as d) {
+        <a
+          class="card block no-underline hover:border-brand"
+          [routerLink]="['/practice']"
+          [queryParams]="{ drill: d.id }"
+        >
+          <p class="eyebrow">Practice drill</p>
+          <p class="mt-1 font-semibold text-ink">{{ d.title }}</p>
+          <p class="text-sm text-muted">Unlimited generated questions, checked instantly.</p>
+        </a>
+      }
+      <div class="card">
+        <p class="eyebrow">Script sections</p>
+        <ul class="mt-2 flex flex-col gap-1 text-sm">
+          @for (s of t.sections; track s) {
+            <li>
+              <a class="link" [routerLink]="['/topics', topicOf(s)]">{{ sectionLabel(s) }}</a>
+            </li>
+          }
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <section aria-labelledby="occ-title">
+    <h2 id="occ-title" class="section-title">All {{ occurrences().length }} past occurrences</h2>
+    <p class="mb-3 text-sm text-muted">
+      Newest first. Practise them on the VIS portal — start with the most recent ones.
+    </p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="sr-only">
+          Past exam occurrences
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Where</th>
+            <th scope="col">About</th>
+            <th scope="col" class="num">Points</th>
+            <th scope="col">Difficulty</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of occurrences(); track o.ref) {
+            <tr>
+              <th scope="row" class="mono whitespace-nowrap">
+                <app-vis-link [exam]="o.exam" [label]="o.ref" />
+              </th>
+              <td>{{ o.gist }}</td>
+              <td class="num">{{ +o.points.toFixed(1) }}</td>
+              <td>{{ stars(o.stars) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else {
+  <h1 class="page-title">Unknown task type</h1>
+  <p class="mt-3"><a routerLink="/tasks" class="link">All task types</a></p>
+}

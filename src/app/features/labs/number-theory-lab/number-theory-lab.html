@@ -1,0 +1,291 @@
+<div class="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Calculator">
+  @for (t of tabs; track t.id) {
+    <button
+      type="button"
+      role="tab"
+      class="btn"
+      [attr.aria-selected]="tab() === t.id"
+      [attr.aria-pressed]="tab() === t.id"
+      (click)="tab.set(t.id)"
+    >
+      {{ t.label }}
+    </button>
+  }
+</div>
+
+<div class="card" role="tabpanel">
+  @switch (tab()) {
+    @case ('euclid') {
+      <div class="flex flex-wrap gap-3">
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >a
+          <input
+            class="field mono w-36"
+            inputmode="numeric"
+            [value]="ea()"
+            (input)="ea.set($any($event.target).value)"
+        /></label>
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >b
+          <input
+            class="field mono w-36"
+            inputmode="numeric"
+            [value]="eb()"
+            (input)="eb.set($any($event.target).value)"
+        /></label>
+      </div>
+      @if (euclid(); as e) {
+        <div class="table-wrap mt-4">
+          <table class="data-table mono">
+            <caption class="sr-only">
+              Extended Euclidean algorithm
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num">a</th>
+                <th scope="col" class="num">b</th>
+                <th scope="col" class="num">q</th>
+                <th scope="col" class="num">r</th>
+                <th scope="col" class="num">u</th>
+                <th scope="col" class="num">v</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of e.r.rows; track $index) {
+                <tr>
+                  <td class="num">{{ row.a }}</td>
+                  <td class="num">{{ row.b }}</td>
+                  <td class="num">{{ row.b ? row.q : '' }}</td>
+                  <td class="num">{{ row.b ? row.r : '' }}</td>
+                  <td class="num">{{ row.u }}</td>
+                  <td class="num">{{ row.v }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-muted">
+          Each row satisfies a = u·{{ e.big }} + v·{{ e.small }} (the u, v columns are the running
+          Bézout coefficients).
+        </p>
+        <div class="mt-3 overflow-x-auto">
+          <app-math
+            [display]="true"
+            [tex]="
+              '\\gcd(' +
+              e.big +
+              ', ' +
+              e.small +
+              ') = ' +
+              e.r.gcd +
+              ' = (' +
+              e.r.u +
+              ') \\cdot ' +
+              e.big +
+              ' + (' +
+              e.r.v +
+              ') \\cdot ' +
+              e.small
+            "
+          />
+        </div>
+        <p class="text-sm">
+          @if (e.inverse !== undefined) {
+            Hence <app-math [tex]="e.small + '^{-1} \\equiv_{' + e.big + '} ' + e.inverse" /> (Lemma
+            4.18).
+          } @else {
+            {{ e.small }} has no inverse modulo {{ e.big }} because the gcd is not 1.
+          }
+        </p>
+      } @else {
+        <p class="verdict-bad mt-3 text-sm">Enter two non-negative integers, not both 0.</p>
+      }
+    }
+    @case ('power') {
+      <div class="flex flex-wrap gap-3">
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >base a
+          <input
+            class="field mono w-32"
+            inputmode="numeric"
+            [value]="pa()"
+            (input)="pa.set($any($event.target).value)"
+        /></label>
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >exponent b
+          <input
+            class="field mono w-48"
+            inputmode="numeric"
+            [value]="pe()"
+            (input)="pe.set($any($event.target).value)"
+        /></label>
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >modulus m
+          <input
+            class="field mono w-32"
+            inputmode="numeric"
+            [value]="pm()"
+            (input)="pm.set($any($event.target).value)"
+        /></label>
+      </div>
+      @if (power(); as p) {
+        <ol class="mt-4 flex list-decimal flex-col gap-2 pl-6">
+          @for (s of p.steps; track $index) {
+            <li><app-math [tex]="s.tex" /></li>
+          }
+        </ol>
+        @if (p.crt.length > 0) {
+          <p class="mt-3 text-sm text-muted">
+            Alternative via CRT (useful when the base is not coprime to m):
+            @for (c of p.crt; track c.q) {
+              <app-math [tex]="'R_{' + c.q + '}(\\dots) = ' + c.r" />{{ $last ? '' : ', ' }}
+            }
+          </p>
+        }
+        <p class="mt-3 text-lg font-semibold">Result: {{ p.result }}</p>
+      } @else {
+        <p class="verdict-bad mt-3 text-sm">
+          Enter a ≥ 0, an exponent with at most 40 digits, and 1 ≤ m ≤ 1 000 000.
+        </p>
+      }
+    }
+    @case ('crt') {
+      <p class="text-sm text-muted">
+        Solve the system x ≡ aᵢ (mod mᵢ). Moduli need not be coprime — the tool checks consistency.
+      </p>
+      <ul class="mt-3 flex flex-col gap-2">
+        @for (r of crtRows(); track $index; let i = $index) {
+          <li class="flex flex-wrap items-end gap-2">
+            <span class="mono pb-2">x ≡</span>
+            <label class="flex flex-col text-xs text-muted"
+              >a<sub>{{ i + 1 }}</sub
+              ><input
+                class="field mono w-24"
+                inputmode="numeric"
+                [value]="r.a"
+                (input)="setCrt(i, 'a', $any($event.target).value)"
+            /></label>
+            <span class="mono pb-2">mod</span>
+            <label class="flex flex-col text-xs text-muted"
+              >m<sub>{{ i + 1 }}</sub
+              ><input
+                class="field mono w-24"
+                inputmode="numeric"
+                [value]="r.m"
+                (input)="setCrt(i, 'm', $any($event.target).value)"
+            /></label>
+            <button
+              type="button"
+              class="btn"
+              (click)="removeCrt(i)"
+              [attr.aria-label]="'Remove congruence ' + (i + 1)"
+            >
+              ✕
+            </button>
+          </li>
+        }
+      </ul>
+      <button type="button" class="btn mt-2" (click)="addCrt()">+ congruence</button>
+      @if (crt(); as c) {
+        <ol class="mt-4 flex list-decimal flex-col gap-2 pl-6">
+          @for (s of c.sol.steps; track $index) {
+            <li><app-math [tex]="s" /></li>
+          }
+        </ol>
+        @if (c.sol.solvable) {
+          <p class="mt-3 text-lg font-semibold">
+            All solutions: x = {{ c.sol.x }} + {{ c.sol.modulus }}k, k ∈ ℤ
+          </p>
+          @if (!c.coprime) {
+            <p class="text-sm text-muted">
+              The moduli are not pairwise coprime, so Theorem 4.19 does not apply directly; the
+              system was merged pairwise.
+            </p>
+          }
+        } @else {
+          <p class="verdict-bad mt-3 font-semibold">No solution.</p>
+        }
+      }
+    }
+    @case ('phi') {
+      <label class="flex flex-col gap-1 text-sm text-muted"
+        >n
+        <input
+          class="field mono w-40"
+          inputmode="numeric"
+          [value]="pn()"
+          (input)="pn.set($any($event.target).value)"
+      /></label>
+      @if (phiResult(); as r) {
+        <div class="mt-3 flex flex-col gap-2">
+          <app-math [display]="true" [tex]="r.n + ' = ' + r.factorTex" />
+          @if (r.n > 1) {
+            <app-math
+              [display]="true"
+              [tex]="'\\varphi(' + r.n + ') = ' + r.phiTex + ' = ' + r.phi"
+            />
+          }
+          <p class="text-sm">
+            {{ r.n }} is {{ r.prime ? 'prime' : 'not prime' }}.
+            <app-math [tex]="'\\mathbb{Z}_{' + r.n + '}^*'" /> has {{ r.phi }} elements.
+          </p>
+        </div>
+      } @else {
+        <p class="verdict-bad mt-3 text-sm">Enter an integer 1 ≤ n ≤ 10 000 000.</p>
+      }
+    }
+    @case ('rsa') {
+      <div class="flex flex-wrap gap-3">
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >p
+          <input class="field mono w-24" [value]="rp()" (input)="rp.set($any($event.target).value)"
+        /></label>
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >q
+          <input class="field mono w-24" [value]="rq()" (input)="rq.set($any($event.target).value)"
+        /></label>
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >e
+          <input class="field mono w-24" [value]="re()" (input)="re.set($any($event.target).value)"
+        /></label>
+        <label class="flex flex-col gap-1 text-sm text-muted"
+          >message m
+          <input class="field mono w-24" [value]="rm()" (input)="rm.set($any($event.target).value)"
+        /></label>
+      </div>
+      @if (rsa(); as r) {
+        @if ('error' in r) {
+          <p class="verdict-bad mt-3 text-sm">{{ r.error }}</p>
+        } @else {
+          <ol class="mt-4 flex list-decimal flex-col gap-2 pl-6">
+            <li>
+              <app-math [tex]="'n = pq = ' + r.n + ',\\quad \\varphi(n) = (p-1)(q-1) = ' + r.f" />
+            </li>
+            <li>
+              <app-math
+                [tex]="
+                  'd = e^{-1} \\bmod \\varphi(n) = ' + r.E + '^{-1} \\bmod ' + r.f + ' = ' + r.d
+                "
+              />
+            </li>
+            <li>
+              Encrypt:
+              <app-math
+                [tex]="'c = R_{n}(m^e) = R_{' + r.n + '}(' + r.M + '^{' + r.E + '}) = ' + r.c"
+              />
+            </li>
+            <li>
+              Decrypt:
+              <app-math
+                [tex]="'R_{n}(c^d) = R_{' + r.n + '}(' + r.c + '^{' + r.d + '}) = ' + r.back"
+              />
+              ✓ (Theorem 5.16)
+            </li>
+          </ol>
+        }
+      } @else {
+        <p class="verdict-bad mt-3 text-sm">Enter integers.</p>
+      }
+    }
+  }
+</div>

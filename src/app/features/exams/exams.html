@@ -1,0 +1,433 @@
+<header class="mb-8">
+  <p class="eyebrow">Exam analytics</p>
+  <h1 class="page-title mt-1">What the exam actually asks</h1>
+  <p class="lead mt-3">
+    Statistics by chapter and task type across all {{ exams.length }} past exams (HS17 – FS26,
+    {{ partCount }} questions and parts, {{ totalPoints }} points in total). Exams range from 76 to
+    180 points, so all comparisons use <em>percent of the exam</em>. The two most recent exams were
+    set by Prof. Hofheinz, who also teaches HS26 — their numbers are shown separately where it
+    matters.
+  </p>
+  <aside class="card mt-4 text-sm text-muted" aria-label="How rankings are weighted">
+    <p>
+      <span class="font-semibold text-ink">Recent exams count more.</span> All rankings, averages
+      and "near-certain" picks use only the last {{ windowSize }} exams ({{ windowLabel }}, about
+      five years), and the newest {{ boostedSize }} ({{ boostedLabel }}, about three years) count
+      {{ boost }} times. Older exams still appear in the heat map, the exam list and each task
+      type's occurrence list.
+    </p>
+  </aside>
+</header>
+
+<section aria-labelledby="kpi-title">
+  <h2 id="kpi-title" class="sr-only">Key numbers</h2>
+  <ul class="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <li class="card">
+      <p class="eyebrow">Short questions</p>
+      <p class="mt-1 text-3xl font-semibold text-ink">{{ pct(modesAll.short) }}</p>
+      <p class="text-sm text-muted">
+        of points on average ({{ pct(modesCurrent.short) }} under Hofheinz)
+      </p>
+    </li>
+    <li class="card">
+      <p class="eyebrow">Proofs</p>
+      <p class="mt-1 text-3xl font-semibold text-ink">{{ pct(modesAll.prove) }}</p>
+      <p class="text-sm text-muted">of points need a written proof</p>
+    </li>
+    <li class="card">
+      <p class="eyebrow">Hardest parts (★★★)</p>
+      <p class="mt-1 text-3xl font-semibold text-ink">{{ pct(stars[2].percent) }}</p>
+      <p class="text-sm text-muted">
+        of long-task points in the Hofheinz exams — ★ and ★★ carry the rest
+      </p>
+    </li>
+    <li class="card">
+      <p class="eyebrow">Staple task types</p>
+      <p class="mt-1 text-3xl font-semibold text-ink">{{ staples.length }}</p>
+      <p class="text-sm text-muted">types appear in ≥ 90% of the last {{ windowSize }} exams</p>
+    </li>
+  </ul>
+</section>
+
+<section aria-labelledby="staples-title">
+  <h2 id="staples-title" class="section-title">Near-certain to appear</h2>
+  <p class="lead mb-4">
+    These task types appeared in at least 90% of the last {{ windowSize }} exams ({{
+      windowLabel
+    }}). Master these first.
+  </p>
+  <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    @for (s of staples; track s.type.id) {
+      <li class="card flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <app-chapter-chip [n]="s.type.chapter" [compact]="true" />
+          <span class="text-sm text-muted">{{ s.windowCount }}/{{ windowSize }} recent exams</span>
+        </div>
+        <a
+          [routerLink]="['/tasks', s.type.id]"
+          class="font-semibold text-ink no-underline hover:text-brand"
+        >
+          <app-rich-text [text]="s.type.title" />
+        </a>
+        <p class="text-sm text-muted">
+          ≈ {{ pct(s.meanPercent, 1) }} of an exam's points (weighted)
+        </p>
+      </li>
+    }
+  </ul>
+</section>
+
+<section aria-labelledby="chapters-title">
+  <h2 id="chapters-title" class="section-title">Points per chapter</h2>
+  <p class="lead mb-4">
+    Bars show the recency-weighted average share of an exam's points; the thin line spans the
+    minimum and maximum over the last {{ windowSize }} exams; the dark tick marks the average of the
+    Hofheinz exams (HS25, FS26). Chapters are as the exams group them: logic tasks draw on chapters
+    2 and 6 together.
+  </p>
+  <div class="card">
+    <ul class="flex flex-col gap-4">
+      @for (row of summary; track row.chapter) {
+        @if (row.max > 0) {
+          <li
+            class="grid grid-cols-[4.5rem_1fr_3.5rem] items-center gap-3 sm:grid-cols-[11rem_1fr_4rem]"
+          >
+            <span class="sm:hidden"><app-chapter-chip [n]="row.chapter" [compact]="true" /></span>
+            <span class="hidden sm:inline"><app-chapter-chip [n]="row.chapter" /></span>
+            <div
+              class="relative h-5"
+              role="img"
+              [attr.aria-label]="
+                'Chapter ' +
+                row.chapter +
+                ': average ' +
+                pct(row.mean, 1) +
+                ', range ' +
+                pct(row.min) +
+                ' to ' +
+                pct(row.max) +
+                ', Hofheinz average ' +
+                pct(row.currentMean, 1)
+              "
+            >
+              <div
+                class="absolute top-1/2 h-px bg-muted"
+                [style.left.%]="(row.min / maxSummary) * 100"
+                [style.width.%]="((row.max - row.min) / maxSummary) * 100"
+              ></div>
+              <div
+                class="absolute inset-y-0.5 left-0 rounded-r"
+                [style.width.%]="(row.mean / maxSummary) * 100"
+                [style.background]="chapterByN.get(row.chapter)?.color"
+              ></div>
+              <div
+                class="absolute inset-y-0 w-1 rounded bg-ink"
+                [style.left.%]="(row.currentMean / maxSummary) * 100"
+                [title]="'Hofheinz average ' + pct(row.currentMean, 1)"
+              ></div>
+            </div>
+            <span class="num text-sm font-semibold text-ink">{{ pct(row.mean, 1) }}</span>
+          </li>
+        }
+      }
+    </ul>
+    <p class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+      <span
+        ><span
+          class="mr-1 inline-block h-2.5 w-5 rounded-sm bg-muted align-middle"
+          aria-hidden="true"
+        ></span
+        >average, all exams</span
+      >
+      <span
+        ><span class="mr-1 inline-block h-px w-5 bg-muted align-middle" aria-hidden="true"></span
+        >min–max range</span
+      >
+      <span
+        ><span
+          class="mr-1 inline-block h-3 w-1 rounded bg-ink align-middle"
+          aria-hidden="true"
+        ></span
+        >average, Hofheinz exams</span
+      >
+    </p>
+  </div>
+</section>
+
+<section aria-labelledby="timeline-title">
+  <h2 id="timeline-title" class="section-title">Chapter mix per exam</h2>
+  <p class="lead mb-4">
+    Each column is one exam (100% of its points). Hover, tap or focus a column for details.
+  </p>
+  <div class="card">
+    <ul class="mb-3 flex flex-wrap gap-2" aria-label="Legend">
+      @for (ch of stackOrder; track ch) {
+        <li><app-chapter-chip [n]="ch" /></li>
+      }
+    </ul>
+    <div class="overflow-x-auto">
+      <svg
+        [attr.viewBox]="'0 0 ' + chartW + ' ' + (chartH + 34)"
+        class="block h-auto min-w-[640px] w-full"
+        role="group"
+        aria-label="Chapter share per exam, chronological"
+      >
+        @for (col of columns; track col.exam.id) {
+          <g
+            tabindex="0"
+            role="button"
+            class="cursor-pointer outline-none"
+            [attr.aria-label]="col.exam.id + ', ' + col.total + ' points'"
+            [attr.aria-pressed]="selected().id === col.exam.id"
+            (mouseenter)="selected.set(col.exam)"
+            (focus)="selected.set(col.exam)"
+            (click)="selected.set(col.exam)"
+          >
+            <rect
+              [attr.x]="col.x - 4"
+              y="0"
+              [attr.width]="colW + 8"
+              [attr.height]="chartH + 34"
+              [attr.fill]="selected().id === col.exam.id ? 'var(--raised)' : 'transparent'"
+              rx="4"
+            />
+            @for (seg of col.segments; track seg.chapter) {
+              <rect
+                [attr.x]="col.x"
+                [attr.y]="seg.y + 1"
+                [attr.width]="colW"
+                [attr.height]="seg.h - 2 > 0 ? seg.h - 2 : 0.5"
+                [attr.fill]="chapterByN.get(seg.chapter)?.color"
+                rx="2"
+              />
+            }
+            <text
+              [attr.x]="col.x + colW / 2"
+              [attr.y]="chartH + 14"
+              text-anchor="middle"
+              font-size="10"
+              fill="var(--ink)"
+              font-weight="600"
+            >
+              {{ col.exam.id }}
+            </text>
+            <text
+              [attr.x]="col.x + colW / 2"
+              [attr.y]="chartH + 27"
+              text-anchor="middle"
+              font-size="9"
+              fill="var(--muted)"
+            >
+              {{ col.total }}p
+            </text>
+          </g>
+        }
+      </svg>
+    </div>
+    <div class="mt-3 rounded-lg bg-raised p-3 text-sm" aria-live="polite">
+      <p class="font-semibold text-ink">
+        {{ selected().id }} · {{ format(selected().date) }} · {{ total(selected()) }} points · Prof.
+        {{ selected().lecturer }}
+      </p>
+      <ul class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted">
+        @for (s of selectedShares(); track s.chapter) {
+          @if (s.points > 0) {
+            <li>Ch. {{ s.chapter }}: {{ s.points }}p ({{ pct(s.percent) }})</li>
+          }
+        }
+      </ul>
+      <p class="mt-2 flex flex-wrap gap-4">
+        <app-vis-link [exam]="selected().id" [label]="'Open ' + selected().id + ' on VIS'" />
+      </p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="modes-title">
+  <h2 id="modes-title" class="section-title">Kind of work: Maurer vs. Hofheinz</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">
+        Average share of points by kind of question
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Kind</th>
+          <th scope="col" class="num">All {{ exams.length }} exams</th>
+          <th scope="col" class="num">Hofheinz (HS25, FS26)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Short questions (answer only)</th>
+          <td class="num">{{ pct(modesAll.short) }}</td>
+          <td class="num">{{ pct(modesCurrent.short) }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Proofs</th>
+          <td class="num">{{ pct(modesAll.prove) }}</td>
+          <td class="num">{{ pct(modesCurrent.prove) }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Computations with work shown</th>
+          <td class="num">{{ pct(modesAll.compute) }}</td>
+          <td class="num">{{ pct(modesCurrent.compute) }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Constructions / examples</th>
+          <td class="num">{{ pct(modesAll.construct) }}</td>
+          <td class="num">{{ pct(modesCurrent.construct) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-3 text-sm text-muted">
+    Takeaway: the Hofheinz exams have more short-question points and fewer long computations — the
+    long parts are almost all proofs, each worth 8–16 points and marked ★ to ★★★.
+  </p>
+</section>
+
+<section aria-labelledby="types-title">
+  <h2 id="types-title" class="section-title">All task types, ranked by points</h2>
+  <p class="lead mb-4">
+    "Share" is the recency-weighted average percentage of an exam's points spent on the type ({{
+      windowLabel
+    }}, newest {{ boostedSize }} × {{ boost }}; multi-type parts are split evenly). "Recent" counts
+    the exams of {{ windowLabel }} containing it, "all" every exam since HS17.
+  </p>
+  <div class="table-wrap max-h-[36rem]">
+    <table class="data-table">
+      <caption class="sr-only">
+        Task types by average share of exam points
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="num">#</th>
+          <th scope="col">Task type</th>
+          <th scope="col">Chapter</th>
+          <th scope="col" class="num">Recent</th>
+          <th scope="col" class="num">All</th>
+          <th scope="col" class="num">Share</th>
+          <th scope="col">Last seen</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of stats; track s.type.id; let i = $index) {
+          <tr>
+            <td class="num text-muted">{{ i + 1 }}</td>
+            <td>
+              <a class="link" [routerLink]="['/tasks', s.type.id]"
+                ><app-rich-text [text]="s.type.title"
+              /></a>
+            </td>
+            <td><app-chapter-chip [n]="s.type.chapter" [compact]="true" /></td>
+            <td class="num">
+              <span class="inline-flex items-center gap-2">
+                <span
+                  class="hidden h-1.5 w-16 overflow-hidden rounded bg-raised sm:inline-block"
+                  aria-hidden="true"
+                  ><span class="block h-full bg-brand" [style.width.%]="s.presence * 100"></span
+                ></span>
+                {{ s.windowCount }}/{{ windowSize }}
+              </span>
+            </td>
+            <td class="num text-muted">{{ s.examCount }}/{{ exams.length }}</td>
+            <td class="num font-semibold">{{ pct(s.meanPercent, 1) }}</td>
+            <td>{{ s.lastSeen }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="heat-title">
+  <h2 id="heat-title" class="section-title">Heat map: task type × exam</h2>
+  <p class="lead mb-3">Darker = more of that exam's points. Empty = not asked.</p>
+  <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filter heat map by chapter">
+    <button
+      type="button"
+      class="btn"
+      [attr.aria-pressed]="heatFilter() === 0"
+      (click)="heatFilter.set(0)"
+    >
+      All
+    </button>
+    @for (ch of chapters; track ch.n) {
+      <button
+        type="button"
+        class="btn"
+        [attr.aria-pressed]="heatFilter() === ch.n"
+        (click)="heatFilter.set(ch.n)"
+      >
+        Ch. {{ ch.n }}
+      </button>
+    }
+  </div>
+  <div class="table-wrap">
+    <table class="data-table text-xs">
+      <caption class="sr-only">
+        Percent of each exam's points per task type
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="min-w-[12rem]">Task type</th>
+          @for (e of exams; track e.id) {
+            <th scope="col" class="num px-1">
+              {{ e.id }}
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of heatRows(); track s.type.id) {
+          <tr>
+            <th scope="row" class="font-normal">
+              <a class="text-ink no-underline hover:text-brand" [routerLink]="['/tasks', s.type.id]"
+                ><app-rich-text [text]="s.type.title"
+              /></a>
+            </th>
+            @for (e of exams; track e.id) {
+              @let v = heatValue(s.type.id, e.id);
+              <td class="num p-0.5">
+                <span
+                  class="flex h-7 min-w-8 items-center justify-center rounded"
+                  [style.background]="heatColor(v)"
+                  [style.color]="heatInk(v)"
+                  [title]="e.id + ': ' + pct(v, 1)"
+                >
+                  @if (v > 0) {
+                    {{ v.toFixed(0) }}
+                  } @else {
+                    <span class="sr-only">0</span>
+                  }
+                </span>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="list-title">
+  <h2 id="list-title" class="section-title">All exams</h2>
+  <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    @for (e of exams.slice().reverse(); track e.id) {
+      <li class="card flex flex-col gap-1">
+        <p class="flex items-baseline justify-between">
+          <span class="text-lg font-semibold text-ink">{{ e.id }}</span>
+          <span class="text-sm text-muted">{{ total(e) }} points</span>
+        </p>
+        <p class="text-sm text-muted">
+          {{ e.session === 'winter' ? 'Winter session' : 'Summer session (resit)' }} ·
+          {{ format(e.date) }} · Prof. {{ e.lecturer }}
+        </p>
+        <p class="mt-1 flex gap-4 text-sm">
+          <app-vis-link [exam]="e.id" [label]="'Open ' + e.id + ' on VIS'" />
+        </p>
+      </li>
+    }
+  </ul>
+</section>

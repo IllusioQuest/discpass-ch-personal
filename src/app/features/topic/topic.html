@@ -1,0 +1,145 @@
+@if (topic(); as t) {
+  <nav aria-label="Breadcrumb" class="mb-4 text-sm">
+    <a routerLink="/topics" class="link">Topics</a> / §{{ t.id }}
+  </nav>
+  <header class="mb-6">
+    <div class="flex flex-wrap items-center gap-2">
+      <app-chapter-chip [n]="t.chapter" />
+      <span class="chip">script p. {{ t.page }}</span>
+      <span class="chip">≈ {{ weight().toFixed(1) }}% of exam points</span>
+      @if (t.starred) {
+        <span class="chip">∗ not exam material</span>
+      }
+    </div>
+    <h1 class="page-title mt-3">§{{ t.id }} {{ t.title }}</h1>
+    @if (t.subsections.length > 0) {
+      <p class="mt-3 text-sm text-muted">
+        @for (s of t.subsections; track s.id) {
+          <span class="mr-3 inline-block"
+            >§{{ s.id }} {{ s.title }}
+            @if (s.starred) {
+              ∗
+            }
+          </span>
+        }
+      </p>
+    }
+  </header>
+
+  <section aria-labelledby="exam-title">
+    <h2 id="exam-title" class="section-title mt-0">In the exams</h2>
+    @if (types().length > 0) {
+      <ul class="flex flex-col gap-3">
+        @for (x of types(); track x.type.id) {
+          <li class="card">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <a
+                class="font-semibold text-ink no-underline hover:text-brand"
+                [routerLink]="['/tasks', x.type.id]"
+                ><app-rich-text [text]="x.type.title"
+              /></a>
+              <span class="text-sm text-muted">{{ x.exams }}/{{ examCount }} exams</span>
+            </div>
+            <p class="mt-1 text-sm text-muted"><app-rich-text [text]="x.type.summary" /></p>
+            <p class="mt-2 flex flex-wrap gap-1.5 text-xs">
+              @for (o of x.refs; track o.ref) {
+                <span class="chip mono"
+                  ><a class="no-underline hover:text-brand" [routerLink]="['/exams', o.exam]">{{
+                    o.ref
+                  }}</a
+                  ><app-vis-link [exam]="o.exam" [iconOnly]="true"
+                /></span>
+              }
+            </p>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="text-muted">
+        No exam task type draws on this section directly — it is background for later sections.
+      </p>
+    }
+  </section>
+
+  <section aria-labelledby="concepts-title">
+    <h2 id="concepts-title" class="section-title">Concepts ({{ t.concepts.length }})</h2>
+    <ul class="flex flex-col gap-2">
+      @for (c of t.concepts; track c.id) {
+        <li class="card">
+          <p class="text-sm">
+            <a class="link font-semibold" routerLink="/map" [queryParams]="{ c: c.id }">{{
+              c.citation
+            }}</a>
+            <span class="text-muted">· {{ c.label }} · §{{ c.section }}</span>
+            @if (c.starred) {
+              <span class="text-muted"> · ∗</span>
+            }
+          </p>
+          <p class="mt-1"><app-rich-text [text]="c.statement" /></p>
+        </li>
+      } @empty {
+        <li class="text-muted">This section has no numbered definitions or results.</li>
+      }
+    </ul>
+  </section>
+
+  @if (labs().length > 0 || docs().length > 0 || sheets().length > 0) {
+    <section aria-labelledby="more-title">
+      <h2 id="more-title" class="section-title">Practise &amp; read</h2>
+      <div class="grid gap-3 md:grid-cols-3">
+        @if (labs().length > 0) {
+          <div class="card">
+            <p class="eyebrow">Labs</p>
+            <ul class="mt-2 flex flex-col gap-1 text-sm">
+              @for (l of labs(); track l.id) {
+                <li>
+                  <a class="link" [routerLink]="['/labs', l.id]">{{ l.title }}</a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (docs().length > 0) {
+          <div class="card">
+            <p class="eyebrow">Session slides</p>
+            <ul class="mt-2 flex flex-col gap-1 text-sm">
+              @for (d of docs(); track d.id) {
+                <li>
+                  <a class="link" [href]="d.file" target="_blank" rel="noopener">{{ d.title }}</a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (sheets().length > 0) {
+          <div class="card">
+            <p class="eyebrow">Exercise sheets</p>
+            <ul class="mt-2 flex flex-col gap-1 text-sm">
+              @for (s of sheets(); track s.n) {
+                <li>
+                  <a class="link" [href]="sheetFile(s.n)" target="_blank" rel="noopener"
+                    >Sheet {{ s.n }}</a
+                  >
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <nav aria-label="Neighbouring topics" class="mt-10 flex justify-between gap-4 text-sm">
+    @if (prev(); as p) {
+      <a class="link" [routerLink]="['/topics', p.id]">← §{{ p.id }} {{ p.title }}</a>
+    } @else {
+      <span></span>
+    }
+    @if (next(); as n) {
+      <a class="link text-right" [routerLink]="['/topics', n.id]">§{{ n.id }} {{ n.title }} →</a>
+    }
+  </nav>
+} @else {
+  <h1 class="page-title">Unknown topic</h1>
+  <p class="mt-3"><a class="link" routerLink="/topics">All topics</a></p>
+}

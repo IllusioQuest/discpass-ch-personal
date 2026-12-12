@@ -1,0 +1,242 @@
+<div class="grid gap-4 lg:grid-cols-[auto_1fr]">
+  <section class="card" aria-labelledby="matrix-title">
+    <h2 id="matrix-title" class="font-semibold text-ink">Relation <app-math tex="\rho" /> on A</h2>
+    <div class="mt-2 flex flex-wrap items-end gap-2">
+      <label class="flex flex-col gap-1 text-xs text-muted">
+        Size of A
+        <select class="field" (change)="setSize(+$any($event.target).value)">
+          @for (k of [2, 3, 4, 5, 6]; track k) {
+            <option [value]="k" [selected]="k === n()">{{ k }}</option>
+          }
+        </select>
+      </label>
+      <label class="flex flex-col gap-1 text-xs text-muted">
+        Preset
+        <select class="field" (change)="applyPreset(+$any($event.target).value)">
+          <option value="-1">Choose…</option>
+          @for (p of presets; track p.name; let i = $index) {
+            <option [value]="i">{{ p.name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    <p class="mt-3 text-xs text-muted">Row a, column b is on iff a ρ b. Tap a cell to toggle.</p>
+    <div class="mt-2 overflow-x-auto">
+      <table class="border-separate border-spacing-1" aria-label="Relation matrix">
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only">row \ column</span></th>
+            @for (l of labels(); track $index) {
+              <th scope="col" class="mono text-sm text-muted">{{ l }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of matrix(); track $index; let a = $index) {
+            <tr>
+              <th scope="row" class="mono pr-1 text-sm text-muted">{{ labels()[a] }}</th>
+              @for (v of row; track $index; let b = $index) {
+                <td>
+                  <button
+                    type="button"
+                    class="mono flex size-11 items-center justify-center rounded-md border text-sm font-semibold transition-colors"
+                    [class.bg-brand]="v"
+                    [class.text-paper]="v"
+                    [class.border-brand]="v"
+                    [class.border-line]="!v"
+                    [class.text-muted]="!v"
+                    [class.ring-4]="witnessCells().has(a + ',' + b)"
+                    [class.ring-warn]="witnessCells().has(a + ',' + b)"
+                    [attr.aria-pressed]="v"
+                    [attr.aria-label]="labels()[a] + ' related to ' + labels()[b]"
+                    (click)="toggle(a, b)"
+                  >
+                    {{ v ? 1 : 0 }}
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-3 flex flex-wrap gap-2 text-sm">
+      <button type="button" class="btn" (click)="closeUnder('reflexive')">Add id</button>
+      <button type="button" class="btn" (click)="closeUnder('symmetric')">
+        Add <app-math tex="\widehat{\rho}" />
+      </button>
+      <button type="button" class="btn" (click)="closeUnder('transitive')">
+        Replace by <app-math tex="\rho^*" />
+      </button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="props-title">
+    <h2 id="props-title" class="font-semibold text-ink">Properties</h2>
+    <p class="mt-1 text-xs text-muted">
+      Select a failing property to highlight its counterexample in the matrix.
+    </p>
+    <ul class="mt-3 flex flex-col gap-2" aria-live="polite">
+      @for (p of propList(); track p.name) {
+        <li>
+          <button
+            type="button"
+            class="flex w-full items-start gap-3 rounded-lg border border-line p-2 text-left hover:border-brand"
+            [attr.aria-pressed]="focus() === p.name"
+            (click)="focus.set(focus() === p.name ? undefined : p.name)"
+          >
+            <span
+              class="mt-0.5 font-bold"
+              [class.verdict-good]="p.holds"
+              [class.verdict-bad]="!p.holds"
+              aria-hidden="true"
+              >{{ p.holds ? '✓' : '✗' }}</span
+            >
+            <span>
+              <span class="font-semibold text-ink">{{ p.name }}</span>
+              <span class="sr-only">{{ p.holds ? 'holds' : 'fails' }}</span
+              ><br />
+              <span class="text-sm text-muted">{{ p.why }}</span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="mt-3 text-sm">
+      @if (props().equivalence) {
+        <strong>Equivalence relation.</strong>
+      }
+      @if (props().partialOrder) {
+        <strong>Partial order{{ props().totalOrder ? ' (total)' : '' }}.</strong>
+      }
+      @if (!props().equivalence && !props().partialOrder) {
+        <span class="text-muted">Neither an equivalence relation nor a partial order.</span>
+      }
+    </p>
+    @if (classes().length > 0) {
+      <p class="mt-2 text-sm">
+        Equivalence classes <app-math tex="A/\rho" />:
+        <span class="mono"
+          >{{ '{' }}
+          @for (c of classes(); track $index) {
+            {{ '{' }}{{ c.join(', ') }}{{ '}' }}{{ $last ? '' : ', ' }}
+          }
+          {{ '}' }}</span
+        >
+      </p>
+    }
+  </section>
+</div>
+
+<section class="card mt-4" aria-labelledby="derived-title">
+  <h2 id="derived-title" class="font-semibold text-ink">Derived relations</h2>
+  <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose derived relation">
+    <button
+      type="button"
+      class="btn"
+      [attr.aria-pressed]="derived() === 'inverse'"
+      (click)="derived.set('inverse')"
+    >
+      inverse
+    </button>
+    <button
+      type="button"
+      class="btn"
+      [attr.aria-pressed]="derived() === 'square'"
+      (click)="derived.set('square')"
+    >
+      ρ²
+    </button>
+    <button
+      type="button"
+      class="btn"
+      [attr.aria-pressed]="derived() === 'cube'"
+      (click)="derived.set('cube')"
+    >
+      ρ³
+    </button>
+    <button
+      type="button"
+      class="btn"
+      [attr.aria-pressed]="derived() === 'closure'"
+      (click)="derived.set('closure')"
+    >
+      ρ*
+    </button>
+  </div>
+  <div class="mt-3 overflow-x-auto">
+    <app-math [tex]="derivedTex() + ' = ' + pairsTex(derivedMatrix())" [display]="true" />
+  </div>
+  <p class="text-xs text-muted">
+    Composition order follows the script: <app-math tex="\rho\sigma" /> = first
+    <app-math tex="\rho" />, then <app-math tex="\sigma" />. The closure
+    <app-math tex="\rho^*" /> contains no reflexive pairs unless an element lies on a cycle.
+  </p>
+</section>
+
+@if (hasse(); as h) {
+  <section class="card mt-4" aria-labelledby="hasse-title">
+    <h2 id="hasse-title" class="font-semibold text-ink">Hasse diagram</h2>
+    <div class="mt-2 grid gap-4 md:grid-cols-[22rem_1fr]">
+      <svg
+        [attr.viewBox]="'0 0 ' + h.W + ' ' + h.H"
+        class="w-full max-w-sm"
+        role="img"
+        aria-label="Hasse diagram of the partial order"
+      >
+        @for (e of h.edges; track $index) {
+          <line
+            [attr.x1]="e.x1"
+            [attr.y1]="e.y1"
+            [attr.x2]="e.x2"
+            [attr.y2]="e.y2"
+            stroke="var(--muted)"
+            stroke-width="2"
+          />
+        }
+        @for (p of h.pos; track $index; let i = $index) {
+          <circle
+            [attr.cx]="p.x"
+            [attr.cy]="p.y"
+            r="16"
+            fill="var(--surface)"
+            stroke="var(--brand)"
+            stroke-width="2"
+          />
+          <text
+            [attr.x]="p.x"
+            [attr.y]="p.y + 4"
+            text-anchor="middle"
+            font-size="12"
+            font-weight="600"
+            fill="var(--ink)"
+          >
+            {{ labels()[i] }}
+          </text>
+        }
+      </svg>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt class="text-muted">Minimal</dt>
+        <dd>{{ h.minimal.join(', ') }}</dd>
+        <dt class="text-muted">Maximal</dt>
+        <dd>{{ h.maximal.join(', ') }}</dd>
+        <dt class="text-muted">Least</dt>
+        <dd>{{ h.least ?? 'none' }}</dd>
+        <dt class="text-muted">Greatest</dt>
+        <dd>{{ h.greatest ?? 'none' }}</dd>
+        <dt class="text-muted">Total order?</dt>
+        <dd>
+          {{ h.total ? 'yes' : 'no — ' + h.incomparable?.join(' and ') + ' are incomparable' }}
+        </dd>
+        <dt class="text-muted">Lattice?</dt>
+        <dd>
+          {{
+            h.lattice
+              ? 'no — ' + h.lattice.pair.join(' and ') + ' have no ' + h.lattice.missing
+              : 'yes'
+          }}
+        </dd>
+      </dl>
+    </div>
+  </section>
+}

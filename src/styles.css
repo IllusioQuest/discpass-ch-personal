@@ -1,3 +1,377 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+
+/*
+ * Design tokens.
+ *
+ * Semantic names only — components never reach for a raw colour. The light
+ * palette lives on `:root`; the dark one overrides the same variables, so
+ * every utility built from them flips automatically. Contrast ratios are
+ * chosen to clear WCAG AA in both themes (CLAUDE.md, accessibility).
+ */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+
+  --font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: ui-serif, Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root {
+  color-scheme: light;
+
+  --paper: oklch(98.4% 0.004 258);
+  --surface: oklch(100% 0 0);
+  --raised: oklch(96.4% 0.007 258);
+  --ink: oklch(21% 0.021 262);
+  --muted: oklch(46% 0.021 262);
+  --line: oklch(89.5% 0.011 262);
+  --brand: oklch(47% 0.152 264);
+  --brand-strong: oklch(37% 0.142 264);
+  --brand-soft: oklch(95.5% 0.028 264);
+  --accent: oklch(52% 0.13 152);
+  --warn: oklch(55% 0.15 60);
+
+  /* Chapter identity — dataviz reference palette, fixed order (validated). */
+  --ch3: #2a78d6;
+  --ch4: #eb6834;
+  --ch5: #1baf7a;
+  --ch6: #eda100;
+  --ch2: #e87ba4;
+  /* Sequential ramp (blue) for heat maps. */
+  --seq-0: #eef4fc;
+  --seq-1: #cde2fb;
+  --seq-2: #9ec5f4;
+  --seq-3: #6da7ec;
+  --seq-4: #3987e5;
+  --seq-5: #256abf;
+  --seq-6: #184f95;
+  --seq-7: #0d366b;
+  --good: #1f7a3a;
+  --bad: #b42318;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --paper: oklch(17.5% 0.014 262);
+    --surface: oklch(21.5% 0.016 262);
+    --raised: oklch(25.5% 0.018 262);
+    --ink: oklch(95.5% 0.006 262);
+    --muted: oklch(73% 0.017 262);
+    --line: oklch(32% 0.016 262);
+    --brand: oklch(80% 0.11 264);
+    --brand-strong: oklch(88% 0.085 264);
+    --brand-soft: oklch(28% 0.045 264);
+    --accent: oklch(80% 0.13 152);
+    --warn: oklch(80% 0.13 75);
+    --ch3: #3987e5;
+    --ch4: #d95926;
+    --ch5: #199e70;
+    --ch6: #c98500;
+    --ch2: #d55181;
+    --seq-0: #1d2433;
+    --seq-1: #0d366b;
+    --seq-2: #104281;
+    --seq-3: #184f95;
+    --seq-4: #256abf;
+    --seq-5: #3987e5;
+    --seq-6: #6da7ec;
+    --seq-7: #9ec5f4;
+    --good: #6fd08c;
+    --bad: #ff8a80;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Touch targets stay finger-sized on phones (CLAUDE.md, accessibility). */
+  @media (pointer: coarse) {
+    a,
+    button {
+      min-height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 50;
+
+  &:focus {
+    left: 0.5rem;
+    top: 0.5rem;
+  }
+}
+
+/* Shared building blocks used across features. */
+@layer components {
+  .card {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+  }
+
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .page-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .section-title {
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .lead {
+    color: var(--muted);
+    font-size: 1.05rem;
+    max-width: 65ch;
+  }
+
+  .link {
+    color: var(--brand);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .link:hover {
+    color: var(--brand-strong);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid var(--line);
+    background: var(--raised);
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.8rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  a.chip {
+    text-decoration: none;
+  }
+  a.chip:hover {
+    border-color: var(--brand);
+    color: var(--brand-strong);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 0.45rem 0.9rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover {
+    border-color: var(--brand);
+  }
+  .btn-primary {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: var(--paper);
+  }
+  .btn-primary:hover {
+    background: var(--brand-strong);
+  }
+  .btn[aria-pressed='true'] {
+    background: var(--brand-soft);
+    border-color: var(--brand);
+    color: var(--brand-strong);
+  }
+
+  .field {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.95rem;
+    min-height: 2.5rem;
+  }
+  .field:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+  }
+
+  /* Scroll shadows: a visible hint that wide content continues sideways. */
+  .table-wrap,
+  .scroll-hint {
+    --scroll-bg: var(--surface);
+    background:
+      linear-gradient(to right, var(--scroll-bg) 40%, transparent) left / 2.5rem 100% no-repeat
+        local,
+      linear-gradient(to left, var(--scroll-bg) 40%, transparent) right / 2.5rem 100% no-repeat
+        local,
+      radial-gradient(farthest-side at 0 50%, oklch(0% 0 0 / 0.22), transparent) left / 0.9rem 100%
+        no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, oklch(0% 0 0 / 0.22), transparent) right / 0.9rem
+        100% no-repeat scroll,
+      var(--scroll-bg);
+  }
+  .bg-raised .table-wrap,
+  .bg-raised .scroll-hint {
+    --scroll-bg: var(--raised);
+  }
+
+  .pair-grid {
+    border-collapse: collapse;
+    margin: 0.25rem;
+  }
+  .pair-grid th {
+    min-width: 2rem;
+    padding: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+  }
+  .pair-cell {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 1px;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--brand-strong);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pair-cell[aria-pressed='true'] {
+    background: var(--brand-soft);
+    border-color: var(--brand);
+  }
+  .pair-cell:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+  }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .data-table th,
+  .data-table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .data-table th {
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--raised);
+    position: sticky;
+    top: 0;
+  }
+  .data-table tr:last-child td {
+    border-bottom: 0;
+  }
+  .num {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .verdict-good {
+    color: var(--good);
+  }
+  .verdict-bad {
+    color: var(--bad);
+  }
+}
+
+/* Personal notes on the landing page: hand-written, set apart by a brand rule. */
+.notes-card,
+.notes-empty {
+  border-left: 3px solid var(--brand);
+}
+.notes-empty {
+  border-style: dashed;
+  border-left-style: solid;
+}

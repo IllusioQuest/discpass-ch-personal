@@ -1,0 +1,48 @@
+<header class="mb-6">
+  <p class="eyebrow">Topics</p>
+  <h1 class="page-title mt-1">Every section of the script</h1>
+  <p class="lead mt-3">
+    Each topic page lists its concepts, the exam task types that draw on it with every past
+    occurrence, and matching slides, sheets and labs. The bar shows the average share of exam points
+    of the task types filed under the section. “In N exams” counts every exam with a task that draws
+    on the section, so foundations such as §2.3 appear in many exams with little weight of their
+    own.
+  </p>
+</header>
+@for (g of groups; track g.ch.n) {
+  <section class="mb-8" [attr.aria-labelledby]="'ch-' + g.ch.n">
+    <h2
+      [id]="'ch-' + g.ch.n"
+      class="mb-3 flex flex-wrap items-center gap-3 font-serif text-xl font-semibold text-ink"
+    >
+      <app-chapter-chip [n]="g.ch.n" /> {{ g.ch.title }}
+    </h2>
+    <ul class="grid gap-2 sm:grid-cols-2">
+      @for (x of g.topics; track x.t.id) {
+        <li>
+          <a
+            class="card flex h-full flex-col gap-1 no-underline hover:border-brand"
+            [routerLink]="['/topics', x.t.id]"
+          >
+            <span class="font-semibold text-ink"
+              >§{{ x.t.id }} {{ x.t.title }}
+              @if (x.t.starred) {
+                <span class="text-muted"> ∗</span>
+              }
+            </span>
+            <span class="text-xs text-muted"
+              >p. {{ x.t.page }} · {{ plural(x.t.concepts.length, 'concept') }} ·
+              {{ plural(x.types, 'task type') }} · in {{ plural(x.exams, 'exam') }}</span
+            >
+            <span
+              class="mt-1 block h-1.5 w-full overflow-hidden rounded bg-raised"
+              aria-hidden="true"
+              ><span class="block h-full bg-brand" [style.width.%]="x.width"></span
+            ></span>
+            <span class="sr-only">Exam weight {{ x.heat.toFixed(1) }} percent</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}
