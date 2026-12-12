@@ -5,7 +5,9 @@ Patt (TA). Built from a part-by-part classification of all past exams
 (HS17 – FS26) and the full lecture notes. Every verdict a student sees is
 computed by deterministic, tested code — never by an LLM.
 
-Read [`CLAUDE.md`](CLAUDE.md) before contributing: it is the operating manual.
+The project is open source and contributions are welcome — see
+[Contributing](#contributing). Read [`CLAUDE.md`](CLAUDE.md) before
+contributing: it is the operating manual.
 Decisions live in [`docs/decisions/`](docs/decisions), open items in
 [`docs/open-questions.md`](docs/open-questions.md).
 
@@ -21,7 +23,32 @@ Decisions live in [`docs/decisions/`](docs/decisions), open items in
 | `/practice/tasks/:id?seed=` | One generated task, reproducible from its seed |
 | `/labs/:id` | Sets, relations, countability, number theory, groups, fields/codes, propositional logic (incl. resolution builder), predicate logic |
 | `/materials` | Session slides (committed) and HS26 exercise sheets (not committed) |
-| `/about` | Responsibility, disclaimer, AI-use transparency, sources, privacy |
+| `/about` | Responsibility, disclaimer, AI-use transparency, open source & contributing, sources, privacy |
+
+## Contributing
+
+Issues and pull requests are welcome: mistakes in statements or solutions,
+bugs, layout problems on some device, new drills, task generators or labs.
+
+1. Fork, branch off `main`, and run `npm ci`.
+2. `npm start` serves the site on http://localhost:4200.
+3. Before opening a PR: `npx tsc --noEmit -p tsconfig.app.json`,
+   `npx vitest run`, `npx ng test --watch=false` and `npx prettier --check src`.
+   CI runs the same checks.
+
+House rules (details in [`CLAUDE.md`](CLAUDE.md)):
+
+- Every verdict and every generated solution comes from the pure kernel
+  (`src/kernel/`), with tests. No LLM ever judges an answer.
+- No past exam tasks, no lecture-notes text, no exercise sheets in the
+  repository. Script statements are paraphrased and cite the script's
+  numbering; follow the script's notation.
+- No new dependencies without discussion.
+
+## License
+
+Code: [MIT](LICENSE). The session slides and handouts in `public/documents/`
+are excluded and remain © Dario Patt, all rights reserved.
 
 ## Content rules (short version)
 

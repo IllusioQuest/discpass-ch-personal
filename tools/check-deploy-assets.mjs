@@ -7,7 +7,9 @@ const dir = 'public/sheets/hs26';
 const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.pdf')) : [];
 const forbidden = files.filter((f) => !/^exercise-\d{2}\.pdf$/.test(f));
 if (forbidden.length > 0) {
-  console.error(`✗ Only exercise-NN.pdf may be published. Remove from ${dir}/: ${forbidden.join(', ')}`);
+  console.error(
+    `✗ Only exercise-NN.pdf may be published. Remove from ${dir}/: ${forbidden.join(', ')}`,
+  );
   process.exit(1);
 }
 if (files.length === 0) {

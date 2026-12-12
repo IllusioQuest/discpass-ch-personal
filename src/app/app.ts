@@ -1,5 +1,6 @@
 import { afterNextRender, Component, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { REPO_URL } from '@content/site';
 import { MathRendererService } from './services/math-renderer.service';
 
 interface NavItem {
@@ -23,6 +24,7 @@ export class App {
     { path: '/labs', label: 'Labs' },
     { path: '/materials', label: 'Materials' },
   ];
+  protected readonly repoUrl = REPO_URL;
   protected readonly menuOpen = signal(false);
 
   constructor() {
