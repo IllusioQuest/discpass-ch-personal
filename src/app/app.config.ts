@@ -1,6 +1,7 @@
 import { ApplicationConfig, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
 import {
   provideRouter,
+  TitleStrategy,
   withComponentInputBinding,
   withInMemoryScrolling,
   withNavigationErrorHandler,
@@ -9,6 +10,7 @@ import { routes } from './app.routes';
 import { LocalStorageProgressStore } from './services/local-storage-progress-store.service';
 import { PlatformService } from './services/platform.service';
 import { PROGRESS_STORE } from './services/progress-store';
+import { SeoTitleStrategy } from './services/seo-title-strategy';
 import { isStaleChunkError } from './services/stale-chunk';
 
 export const appConfig: ApplicationConfig = {
@@ -29,5 +31,7 @@ export const appConfig: ApplicationConfig = {
     // v1 binds the localStorage implementation; a remote store is a swap here
     // and nowhere else (ADR-0006).
     { provide: PROGRESS_STORE, useExisting: LocalStorageProgressStore },
+    // Titles, descriptions and canonical links per page (ADR-0016).
+    { provide: TitleStrategy, useExisting: SeoTitleStrategy },
   ],
 };

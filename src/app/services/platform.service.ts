@@ -145,6 +145,25 @@ export class PlatformService {
     return loaded;
   }
 
+  /**
+   * Points `<link rel="canonical">` at `href`, or removes it for `null`.
+   * Search engines render the page and read it; link previews do not.
+   */
+  setCanonical(href: string | null): void {
+    const head = this.documentRef.head;
+    let link = head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (href === null) {
+      link?.remove();
+      return;
+    }
+    if (!link) {
+      link = this.documentRef.createElement('link');
+      link.rel = 'canonical';
+      head.appendChild(link);
+    }
+    link.href = href;
+  }
+
   /** A hello for the curious who open the developer console. */
   greetConsole(lines: readonly string[]): void {
     if (!this.isBrowser) return;

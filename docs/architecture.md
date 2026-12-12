@@ -229,7 +229,9 @@ interface ProgressStore {
   through the single `PlatformService` guarding with
   `isPlatformBrowser(inject(PLATFORM_ID))`. Enabling prerendering later means
   auditing one file.
-- No accounts, no analytics, no network calls in v1. Attempt logs for the
+- No accounts and no network calls from the app in v1; the only analytics
+  are anonymous page-view counts by Cloudflare Web Analytics, injected by
+  Cloudflare (ADR-0014). Attempt logs for the
   future TA dashboard are recorded locally in the same store so history isn't
   lost when the backend arrives.
 

@@ -1,0 +1,21 @@
+<!--
+  Source of public/og-image.png, the link-preview image (WhatsApp, Signal,
+  Slack, …). Regenerate after editing:
+    magick -density 96 tools/og-image.svg -strip public/og-image.png
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#1e2a52"/>
+  <!-- The favicon, large. -->
+  <g transform="translate(110 175) scale(4.375)">
+    <rect width="64" height="64" rx="14" fill="#2c4fae"/>
+    <path d="M10 30 H54" stroke="#f6d44a" stroke-width="11" stroke-linecap="round"/>
+    <path d="M14 11 L32 53 L50 11" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20 30 H44" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g font-family="DejaVu Sans, Noto Sans, sans-serif" fill="#fff">
+    <text x="460" y="290" font-size="92" font-weight="bold">discpass.ch</text>
+    <text x="462" y="362" font-size="38" fill="#dbe3f7">Diskrete Mathematik exam prep</text>
+    <text x="462" y="416" font-size="30" fill="#aebbe0">Past exams · task types · practice · labs</text>
+    <text x="462" y="490" font-size="24" fill="#8d9bc7">Unofficial · ETH Zürich</text>
+  </g>
+</svg>

@@ -51,7 +51,10 @@ master solutions never are (`tools/exercise-sheets.spec.ts` in CI,
 Zone settings, set once outside the repo (2026-12-12): "Always Use HTTPS"
 is on (HTTP gets a 301 to HTTPS; HSTS comes from `public/_headers`), and a
 single redirect rule sends `www.discpass.ch/*` with a 301 to
-`https://discpass.ch/*`, keeping path and query. The `www` AAAA record
+`https://discpass.ch/*`, keeping path and query. Cloudflare Web Analytics (RUM) is enabled for
+`discpass.ch` with automatic script injection (2026-12-12); the About page
+discloses it. A `Cache-Control: no-transform` header would stop the
+injection. The `www` AAAA record
 (`100::`, proxied) only exists so that the rule can fire.
 
 ## Consequences

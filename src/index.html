@@ -2,19 +2,50 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>discpass.ch — Diskrete Mathematik exam prep</title>
+    <title>discpass.ch — Diskrete Mathematik exam prep (ETH Zürich)</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Exam preparation for Diskrete Mathematik at ETH Zürich: analytics of all past exams, recurring task types with recipes, a concept map of the script, drills and interactive labs."
-    />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#1e2a52" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#15192b" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="favicon.ico" sizes="48x48" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+
+    <!--
+      Search and link previews (ADR-0016). Previews (WhatsApp, Signal, Slack, …)
+      do not run JavaScript and always see these defaults; after navigation the
+      app updates title, description, og:* and the canonical link per page.
+    -->
+    <meta
+      name="description"
+      content="Exam preparation for Diskrete Mathematik at ETH Zürich: analytics of all past exams, recurring task types with recipes, a concept map of the script, generated practice and interactive labs."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="discpass.ch" />
+    <meta property="og:title" content="discpass.ch — Diskrete Mathematik exam prep (ETH Zürich)" />
+    <meta
+      property="og:description"
+      content="Exam preparation for Diskrete Mathematik at ETH Zürich: analytics of all past exams, recurring task types with recipes, a concept map of the script, generated practice and interactive labs."
+    />
+    <meta property="og:image" content="https://discpass.ch/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="discpass.ch: Diskrete Mathematik exam prep" />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "discpass.ch",
+        "url": "https://discpass.ch/",
+        "description": "Unofficial exam preparation for Diskrete Mathematik at ETH Zürich.",
+        "inLanguage": "en"
+      }
+    </script>
   </head>
   <body>
     <app-root></app-root>

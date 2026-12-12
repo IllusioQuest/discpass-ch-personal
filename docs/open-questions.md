@@ -61,10 +61,11 @@ F. **Exam date / format HS26.** Your slides say 3 h with 3 double-sided A4
    so it runs but is not type-checked. Adding `@types/node` as a devDependency
    would close that; it needs the usual dependency approval. Low urgency —
    one small file.
-10. **Privacy/analytics.** Assumed: no analytics, no tracking, no cookies
-    beyond localStorage in v1. Confirm — relevant later for the TA dashboard,
-    which will need an honest privacy note once attempt logs sync to a
-    server.
+10. **Privacy/analytics.** Resolved 2026-12-12: no tracking, no cookies
+    beyond localStorage; anonymous page-view counts via Cloudflare Web
+    Analytics (decided by the maintainer, disclosed on the About page). Still
+    relevant for the TA dashboard, which will need an honest privacy note once
+    attempt logs sync to a server.
 
 ## Ambiguities in the script (do not guess — resolve when authoring)
 
