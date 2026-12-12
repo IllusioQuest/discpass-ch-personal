@@ -375,3 +375,36 @@
   border-style: dashed;
   border-left-style: solid;
 }
+
+/* Materials: link collection */
+.link-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+.link-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  height: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background: var(--surface);
+  text-decoration: none;
+  transition: border-color 120ms;
+}
+.link-card:hover {
+  border-color: var(--brand);
+}
+.link-card:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.chip.pick {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.advice {
+  border-left: 3px solid var(--brand);
+}

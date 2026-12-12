@@ -1,12 +1,61 @@
 <header class="mb-6">
   <p class="eyebrow">Materials</p>
-  <h1 class="page-title mt-1">Slides &amp; exercise sheets</h1>
+  <h1 class="page-title mt-1">Links, slides &amp; exercise sheets</h1>
   <p class="lead mt-3">
-    Exercise-session slides by Dario Patt (group W, HS26) and this term's exercise sheets. The last
-    session's slides are not online yet — all of its topics are covered by the task types, labs and
-    concept map.
+    The most useful places for this course, exercise-session slides by Dario Patt (group W, HS26)
+    and this term's exercise sheets.
   </p>
 </header>
+
+<section aria-labelledby="links-title" class="mb-10">
+  <h2 id="links-title" class="section-title mt-0">Useful links</h2>
+
+  <figure class="advice card mb-6">
+    <blockquote class="flex flex-col gap-2 text-ink">
+      @for (p of advice; track $index) {
+        <p>{{ p }}</p>
+      }
+    </blockquote>
+    <figcaption class="mt-2 text-sm text-muted">— Dario, your TA</figcaption>
+  </figure>
+
+  @for (g of linkGroups; track g.id) {
+    <h3 class="mb-1 mt-6 text-sm font-semibold uppercase tracking-wide text-muted">
+      {{ g.title }}
+    </h3>
+    @if (g.intro) {
+      <p class="mb-2 text-sm text-muted">{{ g.intro }}</p>
+    }
+    <ul class="link-grid mt-2">
+      @for (l of g.links; track l.url) {
+        <li>
+          <a class="link-card" [href]="l.url" target="_blank" rel="noopener noreferrer">
+            <span class="flex items-start justify-between gap-2">
+              <span class="font-semibold leading-snug text-ink">{{ l.title }}</span>
+              <span class="shrink-0 text-muted" aria-hidden="true">↗</span>
+            </span>
+            <span class="text-xs text-muted"
+              >{{ host(l.url) }}
+              @if (l.by) {
+                · {{ l.by }}
+              }
+            </span>
+            <span class="text-sm text-muted">{{ l.description }}</span>
+            <span class="mt-auto flex flex-wrap gap-1 pt-1">
+              @if (l.recommended) {
+                <span class="chip pick text-xs">Dario's pick</span>
+              }
+              @for (t of l.tags ?? []; track t) {
+                <span class="chip text-xs">{{ t }}</span>
+              }
+            </span>
+            <span class="sr-only"> (opens in a new tab)</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</section>
 
 <div class="grid gap-8 lg:grid-cols-2">
   <section aria-labelledby="slides-title">
@@ -85,17 +134,5 @@
         </tbody>
       </table>
     </div>
-    <p class="mt-4 text-sm text-muted">
-      Past exams with community solutions:
-      <a
-        class="link"
-        href="https://exams.vis.ethz.ch/category/DiskreteMathematik"
-        target="_blank"
-        rel="noopener noreferrer"
-        >VIS exam portal</a
-      >
-      (ETH login). Our <a class="link" routerLink="/exams">exam analytics</a> tell you which ones to
-      do first.
-    </p>
   </section>
 </div>

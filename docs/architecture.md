@@ -6,7 +6,7 @@ Status: v1 design, 2026-09. Decisions referenced as ADR-NNNN live in
 ## Overview
 
 discpass.ch is a **static Angular SPA** (no SSR, no backend for v1 — ADR-0002)
-deployed to Cloudflare Pages. All mathematical verification runs client-side in
+deployed to Cloudflare Workers (static assets, ADR-0014). All mathematical verification runs client-side in
 a pure-TypeScript kernel (ADR-0001, ADR-0003). Course content is typed
 TypeScript data committed to the repo (ADR-0004). Student progress lives in
 `localStorage` behind a swappable interface (ADR-0006) so a Django/Postgres
@@ -68,7 +68,7 @@ src/
       proofs/              # planned
 public/
   documents/hs26/          # committed course documents (slides, notes)
-  _redirects, _headers     # Cloudflare Pages: SPA fallback, headers
+  _headers                 # response headers (SPA fallback: wrangler.jsonc)
 tools/                     # repo-level checks that touch the filesystem
 docs/
   architecture.md, roadmap.md, content-inventory.md, open-questions.md
@@ -200,7 +200,8 @@ interface Concept {
 - The document hub — the site's most important feature — is a typed manifest
   (`content/documents.ts`) over files committed to `public/documents/hs26/`
   (filename convention `YYYY-MM-DD_weekNN_topic.pdf`). Publishing is PR-based
-  (ADR-0010): file + one manifest entry, squash-merge deploys; CI checks
+  (ADR-0010): file + one manifest entry, squash-merge deploys (ADR-0014);
+  CI checks
   manifest ↔ files consistency both ways. No in-site upload and no auth in
   v1. Only material the maintainer has the right to publish (CLAUDE.md,
   content rights).

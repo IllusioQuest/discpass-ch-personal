@@ -4,7 +4,8 @@ Status: accepted, 2026-09.
 
 ## Context
 
-v1 is a static build deployed to Cloudflare Pages with no backend. The app is
+v1 is a static build deployed to Cloudflare (Pages at first, now Workers static
+assets — ADR-0014) with no backend. The app is
 interactive tooling, not a content site competing on SEO or first-paint.
 
 ## Decision

@@ -42,8 +42,8 @@ important feature of the site**: the list of exercise-session slides.
   two minutes per week, doable from the GitHub web UI. CI validates
   manifest ↔ files consistency. This makes the site useful in week 1 with
   zero mathematical machinery.
-- App shell: routing skeleton, layout, deploy to Cloudflare Pages under
-  discpass.ch. **Responsive from day one**: the base site (shell, document
+- App shell: routing skeleton, layout, deploy to Cloudflare (Workers static
+  assets, ADR-0014) under discpass.ch. **Responsive from day one**: the base site (shell, document
   hub, Atlas pages) must be aesthetic and fully usable on phones — students
   will open the slides list on their phone in the exercise session; treat
   phone-width as the primary viewport for M0 surfaces (CLAUDE.md,
@@ -56,9 +56,9 @@ important feature of the site**: the list of exercise-session slides.
   the isolation rules are cheap now and expensive later.
 - KaTeX integration behind `MathRenderer` (lazy-loaded).
 
-Status: everything above is implemented except the Cloudflare Pages project
-itself and branch protection, both of which need maintainer credentials or
-repo-admin rights (open-questions 7 and 8). The manifest ships empty — the
+Status: everything above is implemented and deployed (Cloudflare Workers
+static assets, ADR-0014) except branch protection, which needs repo-admin
+rights (open-question 8). The manifest ships empty — the
 first PDF lands through the weekly PR flow (README, "Publishing the week's
 slides").
 

@@ -1,6 +1,6 @@
-// Pre-deploy guard: the exercise sheets are gitignored and must be present
-// locally (public/sheets/hs26/) so that a deploy publishes them. Master
-// solutions must never be published, so their presence aborts the deploy.
+// Pre-deploy guard (also run by the CI deploy job): the exercise sheets must
+// be present in public/sheets/hs26/, and nothing but the problem sheets
+// exercise-NN.pdf may be there. Master solutions must never be published.
 import { existsSync, readdirSync } from 'node:fs';
 
 const dir = 'public/sheets/hs26';
@@ -13,7 +13,7 @@ if (forbidden.length > 0) {
   process.exit(1);
 }
 if (files.length === 0) {
-  console.error(`✗ No exercise sheets in ${dir}/ — copy exercise-NN.pdf there before deploying.`);
+  console.error(`✗ No exercise sheets in ${dir}/ — add exercise-NN.pdf there before deploying.`);
   process.exit(1);
 }
 console.log(`✓ ${files.length} exercise-sheet PDFs will be published.`);

@@ -22,7 +22,15 @@ SOFTWARE.
 
 ---------------------------------------------------------------------------
 
-Excluded from this license: the session slides and handouts in
-public/documents/ are (c) Dario Patt, all rights reserved. They may be viewed
-and downloaded for personal study, but not redistributed or modified without
-permission.
+Not covered by this license:
+
+- The official exercise sheets in public/sheets/ — (c) the course team of
+  Diskrete Mathematik, ETH Zurich. They are included only so the site can
+  link them for students of the course.
+- The original course content, in particular the lecture notes ("script") of
+  Diskrete Mathematik (U. Maurer, ETH Zurich). The script is not part of this
+  repository; citations of its numbering and paraphrases of its statements
+  grant no rights to the original.
+
+Everything else, including the session slides and handouts in
+public/documents/, is covered by the MIT license above.

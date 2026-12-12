@@ -244,10 +244,10 @@ function compareDesc(a: string, b: string): number {
 }
 
 /**
- * Official exercise sheets of the current term. They are NOT committed (the
- * maintainer may not redistribute them via git); they live in the gitignored
- * folder `public/sheets/hs26/` and are only published by a local deploy.
- * Master solutions are never published on this site.
+ * Official exercise sheets of the current term (problem statements only),
+ * committed in `public/sheets/hs26/` as `exercise-NN.pdf`. Master solutions
+ * are never committed or published; `tools/exercise-sheets.spec.ts` enforces
+ * the file names and the manifest in CI.
  */
 export interface ExerciseSheet {
   readonly n: number;

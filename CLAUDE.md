@@ -82,8 +82,11 @@ swapped in later.
 - **Past exams (`exams/`) are never committed and never reproduced** — not a
   task, not a number from a task. The site shows only metadata and links to
   the VIS exam portal (ADR-0013).
-- **Exercise sheets are never committed.** They live in the gitignored
-  `public/sheets/hs26/` and ship only via a local deploy (ADR-0014).
+- **Exercise sheets: problem statements only.** The official sheets are
+  committed in `public/sheets/hs26/` as `exercise-NN.pdf`. **Master solutions
+  are never committed or published** — not as files, not as excerpts. The raw
+  `exercise_sheets/` drop folder stays gitignored; CI checks file names and
+  the manifest (`tools/exercise-sheets.spec.ts`).
 - `ta_slides/` is a raw drop folder (gitignored); only the maintainer's own
   files are copied into `public/documents/hs26/`. Other TAs' slides and
   official sheets in it are not published.

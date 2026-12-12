@@ -1,3 +1,0 @@
-# Cloudflare Pages: client-side routing fallback for the static SPA (ADR-0002).
-# Static assets (including /documents/**) are served before this rule applies.
-/*  /index.html  200

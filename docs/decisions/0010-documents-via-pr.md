@@ -25,7 +25,7 @@ PR-based. Weekly workflow:
 2. Add one entry to the typed manifest (`src/content/documents.ts`) — title,
    week, session date, file path. CI validates that every manifest entry
    points at an existing file and every file has an entry.
-3. PR → squash-merge → Cloudflare Pages deploys.
+3. PR → squash-merge → the CI deploy job publishes it (ADR-0014).
 
 Target friction: under two minutes; the GitHub web UI can do the whole flow
 (upload to a new branch + open PR) without a local checkout when needed.

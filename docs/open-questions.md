@@ -15,8 +15,9 @@ C. **Script edition.** The site cites the HS24 edition (DM24). If HS26 uses a
    renumbered edition, the concept numbers must be updated.
 D. **Week 12/13 slides.** Week 12 in `ta_slides/` is Diego Strebel's deck, not
    published. Week 13 slides are missing. Add your own when ready.
-E. **Exercise-sheet publication.** Sheets 1–13 are deployed (not committed);
-   master solutions are never published (the deploy script refuses them).
+E. **Exercise-sheet publication.** Sheets 1–13 are committed and deployed
+   (problem statements only); master solutions are never published (CI
+   refuses anything but `exercise-NN.pdf`).
    Confirm the course team is fine with the sheets being publicly reachable
    (they are marked noindex).
 G. **Photos of lecturers in slides.** Some session slides contain pictures or
@@ -50,11 +51,8 @@ F. **Exam date / format HS26.** Your slides say 3 h with 3 double-sided A4
    script's examples per concept (paraphrased)? Proposed: selectively, where
    an example is load-bearing (e.g. a non-example of transitivity), not
    exhaustively.
-7. **Cloudflare Pages / DNS.** Assumed you own discpass.ch and a Cloudflare
-   account. The repo side is done — build command `npm run build`, output
-   `dist/discpass-ch/browser`, SPA fallback in `public/_redirects`, headers in
-   `public/_headers` (README, Deployment). Creating the Pages project and
-   pointing DNS at it needs your credentials.
+7. ~~**Cloudflare Pages / DNS.**~~ Resolved 2026-12-12: live at
+   https://discpass.ch as a Cloudflare Worker with static assets (ADR-0014).
 8. **Branch protection.** Requires repo-admin action on GitHub: protect
    `main`, require the `Typecheck, test, format` check from
    `.github/workflows/ci.yml`, squash-only merges, delete head branches. The

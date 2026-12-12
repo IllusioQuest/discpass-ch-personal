@@ -67,7 +67,7 @@ export class Home {
     {
       path: '/materials',
       title: 'Materials',
-      text: 'Exercise-session slides and this term’s exercise sheets.',
+      text: 'Useful links, exercise-session slides and this term’s exercise sheets.',
     },
   ];
 }

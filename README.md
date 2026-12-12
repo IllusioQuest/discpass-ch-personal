@@ -22,7 +22,7 @@ Decisions live in [`docs/decisions/`](docs/decisions), open items in
 | `/practice` | 13 generators of full exam-style tasks with computed worked solutions (not graded), and 19 drills of short questions checked by the kernel |
 | `/practice/tasks/:id?seed=` | One generated task, reproducible from its seed |
 | `/labs/:id` | Sets, relations, countability, number theory, groups, fields/codes, propositional logic (incl. resolution builder), predicate logic |
-| `/materials` | Session slides (committed) and HS26 exercise sheets (not committed) |
+| `/materials` | Useful links, session slides and HS26 exercise sheets (problem statements only) |
 | `/about` | Responsibility, disclaimer, AI-use transparency, open source & contributing, sources, privacy |
 
 ## Contributing
@@ -47,13 +47,15 @@ House rules (details in [`CLAUDE.md`](CLAUDE.md)):
 
 ## License
 
-Code: [MIT](LICENSE). The session slides and handouts in `public/documents/`
-are excluded and remain © Dario Patt, all rights reserved.
+[MIT](LICENSE), including the session slides and handouts in
+`public/documents/`. Not covered: the official exercise sheets in
+`public/sheets/` and the original course content (the script), which belong to
+the course team.
 
 ## Content rules (short version)
 
-- **Never commit** `exams/`, `script/`, `exercise_sheets/`, `ta_slides/` or
-  `public/sheets/` — all gitignored. Exams appear on the site only as
+- **Never commit** `exams/`, `script/`, `exercise_sheets/` or `ta_slides/` —
+  all gitignored. Master solutions are never committed. Exams appear on the site only as
   metadata (points, task types, own-words gists) and links to the VIS portal.
 - Exam classification: `src/content/exams/exams.ts` (tests check every point
   total against the official cover pages). Task types and recipes:
@@ -68,9 +70,9 @@ are excluded and remain © Dario Patt, all rights reserved.
 2. Add one entry to `COURSE_DOCUMENTS` in `src/content/documents.ts`.
 3. Tests check manifest ↔ files in both directions.
 
-Exercise sheets: copy them to `public/sheets/hs26/exercise-NN.pdf` (gitignored).
-Master solutions are never published; `npm run deploy` refuses to run if any
-other file is in that folder.
+Exercise sheets: add the problem sheet as `public/sheets/hs26/exercise-NN.pdf`
+and an entry to `EXERCISE_SHEETS` in the same file. Master solutions are never
+committed; CI rejects any other file in that folder.
 
 ## Development
 
@@ -89,14 +91,18 @@ exam data, analytics) · `src/app/` (shell, services, ui, lazy features).
 
 ## Hosting and deployment
 
-Static SPA on **Cloudflare Pages** (free tier; ADR-0014). Deploys are made
-from the maintainer's machine so the gitignored exercise sheets are included:
+Static SPA on **Cloudflare Workers with static assets** (free; ADR-0014),
+served at https://discpass.ch. Configuration: `wrangler.jsonc`.
+
+**Every merge into `main` of `discrete-math-support/discpass-ch` deploys
+automatically** (`deploy` job in `.github/workflows/ci.yml`, after all checks
+pass). It needs two secrets in the repository's `production` environment:
+`CLOUDFLARE_API_TOKEN` (deploy-only token) and `CLOUDFLARE_ACCOUNT_ID`.
+
+Manual deploy (emergencies), with credentials in
+`~/.config/discpass/cloudflare.env` (never in the repo):
 
 ```bash
-npx wrangler login        # once
-npm run deploy            # checks sheets are present, builds, uploads
+npm run deploy                    # checks sheets, builds, uploads
+node tools/deploy.mjs --dry-run   # validate config and files, upload nothing
 ```
-
-Then, once, in the Cloudflare dashboard: Pages project `discpass` → Custom
-domains → add `discpass.ch` (and `www.discpass.ch`). If the domain's DNS is not
-on Cloudflare, add the CNAME record the dashboard shows at your registrar.
