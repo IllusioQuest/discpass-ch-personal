@@ -97,7 +97,9 @@ served at https://discpass.ch. Configuration: `wrangler.jsonc`.
 **Every merge into `main` of `discrete-math-support/discpass-ch` deploys
 automatically** (`deploy` job in `.github/workflows/ci.yml`, after all checks
 pass). It needs two secrets in the repository's `production` environment:
-`CLOUDFLARE_API_TOKEN` (deploy-only token) and `CLOUDFLARE_ACCOUNT_ID`.
+`CLOUDFLARE_API_TOKEN` (account-owned token limited to the Worker `discpass`)
+and `CLOUDFLARE_ACCOUNT_ID`. The domain `discpass.ch` is attached to the
+Worker once and is not touched by deploys (ADR-0014).
 
 Manual deploy (emergencies), with credentials in
 `~/.config/discpass/cloudflare.env` (never in the repo):

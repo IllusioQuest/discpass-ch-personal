@@ -1,19 +1,21 @@
 // Cloudflare Workers with static assets (ADR-0014). Assets only: no Worker
 // script runs; every request is served from the uploaded build output.
-// Deployed from the maintainer's machine with `npm run deploy`.
+// Deployed by CI on every push to main (manual fallback: `npm run deploy`).
 {
   "name": "discpass",
   "compatibility_date": "2026-12-08",
   "send_metrics": false,
   "assets": {
     "directory": "./dist/discpass-ch/browser",
-    // Client-side routing (ADR-0002): unknown paths that are page
-    // navigations get index.html; missing files elsewhere stay 404.
+    // Client-side routing (ADR-0002): unknown paths are answered with
+    // index.html (status 200), so deep links work.
     "not_found_handling": "single-page-application",
   },
   // Served only under the custom domain; no *.workers.dev or preview URLs.
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "discpass.ch", "custom_domain": true }],
+  // The custom domain discpass.ch is attached once, outside deploys
+  // (ADR-0014): the CI token may only touch this Worker, not the zone or its
+  // DNS. Deploys leave the attached domain untouched.
   "observability": { "enabled": true },
 }
