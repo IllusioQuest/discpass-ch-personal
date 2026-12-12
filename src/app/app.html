@@ -81,12 +81,15 @@
     <div
       class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted md:flex-row md:justify-between"
     >
-      <p class="m-0 max-w-prose">
-        An unofficial study aid for <span class="italic">Diskrete Mathematik</span> at ETH Zürich,
-        run by Dario Patt (teaching assistant). Not affiliated with ETH Zürich. No guarantee of
-        correctness; nothing here is binding: the official course materials take precedence. Open
-        source — corrections and contributions are welcome.
-      </p>
+      <div class="max-w-prose">
+        <p class="m-0">
+          An unofficial study aid for <span class="italic">Diskrete Mathematik</span> at ETH Zürich,
+          run by Dario Patt (teaching assistant). Not affiliated with ETH Zürich. No guarantee of
+          correctness; nothing here is binding: the official course materials take precedence. Open
+          source — corrections and contributions are welcome.
+        </p>
+        <p class="m-0 mt-2 text-xs">Made in Zürich with ☕ and a questionable number of ∀∃.</p>
+      </div>
       <p class="m-0 flex shrink-0 flex-wrap gap-x-4 gap-y-1">
         <a routerLink="/about" class="link">About &amp; disclaimer</a>
         <a routerLink="/topics" class="link">All topics</a>
@@ -97,3 +100,5 @@
     </div>
   </footer>
 </div>
+
+<app-celebration-burst />

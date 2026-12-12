@@ -1,7 +1,8 @@
 <header class="mb-6">
   <p class="eyebrow">Practice</p>
   <h1 class="page-title mt-1">Unlimited practice</h1>
-  <p class="lead mt-3">
+  <!-- With a question open, phones skip the intro and show the question first. -->
+  <p class="lead mt-3" [class.hide-on-phone]="!!current()">
     Two kinds of practice, both generated fresh every time. <strong>Exam-style tasks</strong> are
     full multi-part problems of the most frequent exam types, with complete worked solutions.
     <strong>Short questions</strong> mirror the exam's answer-only part and are checked by
@@ -11,7 +12,7 @@
 
 @if (current(); as ex) {
   <div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
-    <a class="link" routerLink="/practice">← All practice</a>
+    <a class="link tap inline-flex items-center" routerLink="/practice">← All practice</a>
     @if (drillMeta(); as d) {
       <app-chapter-chip [n]="d.chapter" />
     }
@@ -174,7 +175,7 @@
           [class.verdict-good]="fb.correct"
           [class.verdict-bad]="!fb.correct"
         >
-          {{ fb.correct ? '✓ Correct' : '✗ Not yet' }}
+          {{ fb.correct ? '✓ ' + praise() : '✗ Not yet' }}
         </p>
         <p class="mt-1 text-sm"><app-rich-text [text]="fb.message" /></p>
       </div>

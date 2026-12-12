@@ -1,5 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { prop } from '@kernel/logic';
+import { Celebration } from '../../../services/celebration';
 import { MathTex } from '../../../ui/math/math';
 
 type Tab = 'analyze' | 'compare' | 'resolution';
@@ -96,6 +97,7 @@ export class LogicLab {
     | undefined
     | null
   >(undefined);
+  private readonly celebration = inject(Celebration);
   protected readonly done = computed(() => this.proof().some((l) => l.clause.length === 0));
 
   constructor() {
@@ -171,6 +173,7 @@ export class LogicLab {
       return;
     }
     this.proof.set([...lines, { clause: k, from: [i, j] }]);
+    if (k.length === 0) this.celebration.celebrate('proof', '∅ derived. Q.E.D. ∎');
     this.pick.set([]);
     this.candidate.set('');
     this.stepMessage.set({

@@ -56,7 +56,6 @@ describe('task generators', () => {
       return total;
     };
     for (const g of TASK_GENERATORS) {
-      if (levelsOf(g).length < 4) continue; // checked separately
       expect(weight(g.id, 'very-easy'), g.id).toBeLessThan(weight(g.id, 'medium'));
       expect(weight(g.id, 'medium'), g.id).toBeLessThan(weight(g.id, 'hard'));
     }
@@ -88,6 +87,35 @@ describe('task generators', () => {
           const s = JSON.stringify(makeTask(id, seed, level));
           expect(s, `${id} ${level} #${seed}`).not.toMatch(/Euclid/);
         }
+  });
+
+  it('resolution levels are clearly separated by the number of steps', () => {
+    const steps = (level: 'very-easy' | 'medium' | 'hard') =>
+      Array.from({ length: 30 }, (_, i) => {
+        const b = makeTask('resolution-proof', i + 1, level).parts[1].solution[0];
+        return b.kind === 'table' ? b.rows.length : 0;
+      });
+    expect(Math.max(...steps('very-easy'))).toBeLessThanOrEqual(3);
+    expect(Math.min(...steps('medium'))).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...steps('medium'))).toBeLessThanOrEqual(5);
+    expect(Math.min(...steps('hard'))).toBeGreaterThanOrEqual(6);
+  });
+
+  it('resolution also asks to prove a statement F ⊨ G written with implications', () => {
+    const statements = Array.from({ length: 40 }, (_, i) =>
+      makeTask('resolution-proof', i + 1, 'medium'),
+    )
+      .map((t) => t.intro)
+      .filter((b) => b[0].kind === 'text' && b[0].text.includes('following statement'));
+    expect(statements.length).toBeGreaterThan(3);
+    const tex = statements.map((b) => (b[1].kind === 'math' ? b[1].tex : ''));
+    expect(tex.every((t) => t.includes('\\models'))).toBe(true);
+    expect(tex.some((t) => t.includes('\\rightarrow'))).toBe(true);
+  });
+
+  it('every generator offers Easy, Exam level, Impossible', () => {
+    for (const g of TASK_GENERATORS)
+      expect(levelsOf(g).map((l) => l.label)).toEqual(['Easy', 'Exam level', 'Impossible']);
   });
 
   it('resolution offers Easy, Exam level, Impossible', () => {

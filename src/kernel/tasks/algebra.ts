@@ -69,7 +69,6 @@ export const structureTask: TaskGenerator = {
   generate: (rng, seed, level) => {
     const C = byLevel(level, {
       'very-easy': { n: [3, 3] },
-      easy: { n: [3, 4] },
       medium: { n: [4, 6] },
       hard: { n: [6, 7] },
     });
@@ -197,7 +196,6 @@ export const unitGroupTask: TaskGenerator = {
   generate: (rng, seed, level) => {
     const C = byLevel(level, {
       'very-easy': { phi: [4, 6], subs: 4, parts: 3 },
-      easy: { phi: [6, 8], subs: 6, parts: 4 },
       medium: { phi: [6, 16], subs: 10, parts: 5 },
       hard: { phi: [12, 24], subs: 16, parts: 5 },
     });
@@ -371,7 +369,6 @@ export const factorTask: TaskGenerator = {
   generate: (rng, seed, level) => {
     const C = byLevel(level, {
       'very-easy': { primes: [2, 3], deg: [3, 3], parts: 2 },
-      easy: { primes: [2, 3, 5], deg: [3, 4], parts: 3 },
       medium: { primes: [2, 3, 3, 5, 5, 7], deg: [3, 5], parts: 3 },
       hard: { primes: [5, 7], deg: [4, 6], parts: 3 },
     });
@@ -541,14 +538,6 @@ export const fieldTask: TaskGenerator = {
           [3, 2],
         ],
         parts: 2,
-      },
-      easy: {
-        fields: [
-          [2, 3],
-          [3, 2],
-          [5, 2],
-        ],
-        parts: 3,
       },
       medium: {
         fields: [

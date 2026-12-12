@@ -1,0 +1,72 @@
+<p class="peek" aria-hidden="true">
+  @if (peek(); as p) {
+    {{ p }}
+  } @else {
+    <span class="text-muted"
+      >Hover or tap a node. Lines run from what a concept needs (left) to what builds on it
+      (right).</span
+    >
+  }
+</p>
+<div
+  class="graph-scroll"
+  tabindex="0"
+  role="region"
+  [attr.aria-label]="'Dependency graph of ' + chapterLabel() + ' (scrollable)'"
+>
+  <div class="graph" [style.width.px]="layout().width" [style.height.px]="layout().height">
+    @for (lane of layout().lanes; track lane.id) {
+      <div
+        class="lane"
+        [class.alt]="$odd"
+        [style.top.px]="lane.y"
+        [style.height.px]="lane.height"
+        aria-hidden="true"
+      >
+        <span class="lane-label">§{{ lane.id }} {{ laneTitle().get(lane.id) }}</span>
+      </div>
+    }
+    <svg
+      class="edges"
+      [attr.width]="layout().width"
+      [attr.height]="layout().height"
+      aria-hidden="true"
+    >
+      @for (e of edges(); track e.from + '>' + e.to) {
+        <path [attr.d]="e.d" [attr.data-mode]="e.mode" />
+      }
+    </svg>
+    <div role="group" [attr.aria-label]="chapterLabel() + ': concepts'">
+      @for (n of nodes(); track n.id) {
+        <button
+          type="button"
+          class="node"
+          [attr.data-id]="n.id"
+          [attr.data-kind]="n.c.kind"
+          [attr.data-state]="n.state"
+          [attr.data-heat]="n.heat"
+          [style.left.px]="n.x"
+          [style.top.px]="n.y"
+          [style.width.px]="dims.nodeW"
+          [style.height.px]="dims.nodeH"
+          [attr.aria-pressed]="n.state === 'selected'"
+          [attr.aria-label]="nodeLabel(n.c, n.heat)"
+          (click)="pick.emit(n.state === 'selected' ? undefined : n.id)"
+          (mouseenter)="hovered.set(n.id)"
+          (mouseleave)="hovered.set(undefined)"
+          (focus)="hovered.set(n.id)"
+          (blur)="hovered.set(undefined)"
+        >
+          {{ n.short }}{{ n.c.number }}
+        </button>
+      }
+    </div>
+  </div>
+</div>
+<ul class="graph-legend" aria-label="Graph legend">
+  <li><span class="lg-node" aria-hidden="true">D</span> definition</li>
+  <li><span class="lg-node sq" aria-hidden="true">T</span> theorem, lemma, corollary</li>
+  <li><span class="lg-node heat" aria-hidden="true"></span> darker = more exam weight</li>
+  <li><span class="lg-line in" aria-hidden="true"></span> needed by the selection</li>
+  <li><span class="lg-line out" aria-hidden="true"></span> builds on the selection</li>
+</ul>

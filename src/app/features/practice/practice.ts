@@ -4,6 +4,7 @@ import { CHAPTERS } from '@content/course';
 import { TASK_TYPE_BY_ID } from '@content/exams/task-types';
 import { DRILLS, makeExercise, type Exercise, type Feedback } from '@kernel/drills';
 import { TASK_GENERATORS } from '@kernel/tasks';
+import { Celebration } from '../../services/celebration';
 import { ChapterChip } from '../../ui/chapter-chip/chapter-chip';
 import { MathTex } from '../../ui/math/math';
 import { RichText } from '../../ui/rich-text/rich-text';
@@ -18,6 +19,30 @@ function freshSeed(): number {
   return 1 + Math.floor(Math.random() * 2147483646);
 }
 
+/** Milestones of a streak of first-try correct answers. */
+export function streakMessage(streak: number): string | undefined {
+  const fixed: Record<number, string> = {
+    3: 'Three in a row 🔥',
+    5: 'Five in a row. Euler would nod.',
+    10: 'Ten in a row. ∀ questions ∃ you.',
+    20: 'Twenty. Is this a proof by induction?',
+  };
+  return (
+    fixed[streak] ??
+    (streak > 20 && streak % 10 === 0 ? `${streak} in a row. Legendary.` : undefined)
+  );
+}
+
+/** Varied praise, picked by the question's seed (stable for a shared link). */
+export const PRAISE = [
+  'Correct',
+  'Correct ∎',
+  'Correct. The kernel agrees.',
+  'Correct, nicely done',
+  'Correct. Q.E.D.',
+  'Correct, clean',
+] as const;
+
 @Component({
   selector: 'app-practice',
   imports: [RouterLink, ChapterChip, MathTex, RichText],
@@ -29,6 +54,7 @@ export class Practice {
   readonly seed = input<string>();
 
   private readonly router = inject(Router);
+  private readonly celebration = inject(Celebration);
   protected readonly drills = DRILLS;
   protected readonly generators = TASK_GENERATORS;
   protected readonly chapters = CHAPTERS;
@@ -43,6 +69,7 @@ export class Practice {
   protected readonly score = signal({ correct: 0, attempted: 0 });
   protected readonly streak = signal(0);
 
+  protected readonly praise = computed(() => PRAISE[(this.current()?.seed ?? 0) % PRAISE.length]);
   protected readonly taskType = computed(() => {
     const ex = this.current();
     const d = DRILLS.find((x) => x.id === ex?.drill);
@@ -127,6 +154,10 @@ export class Practice {
         attempted: s.attempted + 1,
       }));
       this.streak.update((s) => (fb.correct ? s + 1 : 0));
+      if (fb.correct) {
+        const msg = streakMessage(this.streak());
+        this.celebration.celebrate(msg ? 'streak' : 'correct', msg);
+      }
     }
     if (fb.correct) this.showSolution.set(true);
   }

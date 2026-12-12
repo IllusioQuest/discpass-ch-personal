@@ -8,7 +8,7 @@ import { hasDirectVisUrl, visUrl } from '@content/exams/vis-links';
     [href]="href()"
     target="_blank"
     rel="noopener noreferrer"
-    class="link inline-flex items-center gap-1"
+    class="link tap inline-flex min-h-6 min-w-6 items-center justify-center gap-1"
     [attr.title]="title()"
   >
     @if (!iconOnly()) {

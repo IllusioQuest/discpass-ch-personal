@@ -31,6 +31,11 @@ Not covered by this license:
   Diskrete Mathematik (U. Maurer, ETH Zurich). The script is not part of this
   repository; citations of its numbering and paraphrases of its statements
   grant no rights to the original.
+- The week-12 session slides,
+  public/documents/hs26/2026-12-07_week12_propositional-predicate-logic.pdf
+  — (c) Diego Strebel, who took over that session; published as-is with
+  his consent, unchanged except that a photo of a
+  lecturer was replaced by our own sticker.
 
-Everything else, including the session slides and handouts in
+Everything else, including the other session slides and handouts in
 public/documents/, is covered by the MIT license above.

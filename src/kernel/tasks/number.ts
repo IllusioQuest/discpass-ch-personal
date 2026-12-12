@@ -84,7 +84,6 @@ export const numberComputationTask: TaskGenerator = {
   generate: (rng, seed, level) => {
     const L = byLevel(level, {
       'very-easy': { invM: [11, 30], pmods: [7, 11, 13], expDigits: [1, 1], parts: 2 },
-      easy: { invM: [20, 60], pmods: [7, 11, 13, 17, 19], expDigits: [2, 3], parts: 3 },
       medium: {
         invM: [30, 120],
         pmods: [7, 11, 13, 17, 19, 15, 21, 24, 25, 33, 35, 36, 40],
@@ -223,7 +222,6 @@ export const crtTask: TaskGenerator = {
   generate: (rng, seed, level) => {
     const L = byLevel(level, {
       'very-easy': { count: 2, pool: [3, 4, 5, 7], maxM: 35, disguises: 0, partB: false },
-      easy: { count: 3, pool: [3, 4, 5, 7], maxM: 140, disguises: 0, partB: true },
       medium: { count: 3, pool: CRT_MODULI, maxM: 1000, disguises: 1, partB: true },
       hard: { count: 3, pool: [5, 7, 8, 9, 11, 13, 16, 17], maxM: 2500, disguises: 2, partB: true },
     });
@@ -386,7 +384,6 @@ export const rsaTask: TaskGenerator = {
   generate: (rng, seed, level) => {
     const L = byLevel(level, {
       'very-easy': { primes: [5, 7, 11, 13], dh: [11, 23], parts: 2 },
-      easy: { primes: [7, 11, 13, 17, 19, 23], dh: [11, 47], parts: 3 },
       medium: { primes: [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53], dh: [23, 107], parts: 4 },
       hard: { primes: [41, 43, 47, 53, 59, 61, 67, 71, 73, 79], dh: [101, 199], parts: 4 },
     });

@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, linkedSignal, untracked } f
 import { Router, RouterLink } from '@angular/router';
 import { TASK_TYPE_BY_ID } from '@content/exams/task-types';
 import { isLevel, levelsOf, makeTask, TASK_GENERATOR_BY_ID, type Level } from '@kernel/tasks';
+import { Celebration } from '../../services/celebration';
 import { ChapterChip } from '../../ui/chapter-chip/chapter-chip';
 import { RichText } from '../../ui/rich-text/rich-text';
 import { TaskBlocks } from '../../ui/task-blocks/task-blocks';
@@ -58,6 +59,18 @@ export class TaskPractice {
   readonly level = input<string>();
 
   private readonly router = inject(Router);
+  private readonly celebration = inject(Celebration);
+
+  /** Self-report only: the site never grades free-form solutions. */
+  protected solved(): void {
+    const level = this.activeLevelInfo()?.label;
+    this.celebration.celebrate(
+      'correct',
+      level === 'Impossible'
+        ? 'You beat Impossible. Respect. 🏆'
+        : 'Nice work. On to the next one!',
+    );
+  }
 
   protected readonly generator = computed(() => TASK_GENERATOR_BY_ID.get(this.id()));
   /** The seed in use: the query param if valid, otherwise one drawn once per generator. */

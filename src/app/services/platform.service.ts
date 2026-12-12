@@ -144,4 +144,11 @@ export class PlatformService {
     this.stylesheets.set(href, loaded);
     return loaded;
   }
+
+  /** A hello for the curious who open the developer console. */
+  greetConsole(lines: readonly string[]): void {
+    if (!this.isBrowser) return;
+    const style = 'font: 600 14px ui-serif, Georgia, serif; color: #2f5bb7';
+    this.window?.console.log(`%c${lines.join('\n')}`, style);
+  }
 }

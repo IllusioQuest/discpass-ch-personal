@@ -138,222 +138,366 @@ function cnfChain(f: Formula): { block: Block; clauses: Clause[] } {
 
 // ───────────────────────────── resolution ─────────────────────────────
 
-interface ResolutionInstance {
-  readonly premises: readonly Formula[];
-  readonly goal: Formula;
-  readonly clauses: readonly Clause[];
-  readonly proof: NonNullable<ReturnType<typeof P.refute>>;
-}
-
 /**
- * Resolution has three levels: "Easy" (very-easy: formulas already clauses),
- * "Exam level" (medium: almost clause form, at most one simple rewrite per
- * formula) and "Impossible" (hard: arbitrary formulas, long refutations).
+ * Resolution tasks are built clause-first: a minimally unsatisfiable clause
+ * set (every clause is needed) of the level's size, presented as one CNF
+ * formula, a set of formulas, or a consequence. Rewrites (→, ¬(… ∧ …)) are
+ * light, so the conversion to clause form stays a quick preliminary — the
+ * point of the task is the derivation of ∅.
+ *
+ * Levels: Easy (very-easy) 2–3 atoms, 3–4 short clauses, 2–3 steps, no
+ * rewrites; Exam level (medium) 3 atoms, 5–6 clauses of which ≥ 2 have three
+ * literals, 3–5 steps, at most one rewrite (like the exam's
+ * "(A ∨ B ∨ ¬C) ∧ C ∧ (¬A ∨ ¬C ∨ B) ∧ ¬B ∧ (A ∨ ¬B)"); Impossible (hard)
+ * 4 atoms, 7–9 clauses, 6–10 steps, a few rewrites.
  */
 const RESOLUTION_LEVELS = {
-  'very-easy': { atoms4: 0, k: [2, 3], maxSize: 7, clauses: [3, 6], width: 3, steps: [2, 4] },
-  easy: { atoms4: 0.3, k: [2, 3], maxSize: 9, clauses: [4, 7], width: 3, steps: [3, 5] },
-  medium: { atoms4: 0.5, k: [2, 3], maxSize: 9, clauses: [5, 8], width: 3, steps: [3, 6] },
-  hard: { atoms4: 1, k: [3, 3], maxSize: 9, clauses: [7, 12], width: 4, steps: [6, 12] },
+  'very-easy': { atoms: [2, 3], clauses: [3, 4], width: 2, wide: 0, steps: [2, 3], rewrites: 0 },
+  medium: { atoms: [3, 3], clauses: [5, 6], width: 3, wide: 2, steps: [3, 5], rewrites: 1 },
+  hard: { atoms: [4, 4], clauses: [7, 9], width: 3, wide: 3, steps: [6, 10], rewrites: 3 },
 } as const;
 
-const lit = (rng: Rng, a: string): Formula => (rng.chance(0.45) ? neg(atom(a)) : atom(a));
-const disj = (fs: readonly Formula[]) => fs.reduce((x, y) => bin('or', x, y));
+const ATOMS = ['A', 'B', 'C', 'D'];
 
-/** A random clause over distinct atoms, as a list of literal formulas. */
-function randomClause(rng: Rng, atoms: readonly string[], min: number, max: number): Formula[] {
-  return rng
-    .shuffle(atoms)
-    .slice(0, rng.int(min, max))
-    .map((a) => lit(rng, a));
+/** Brute-force satisfiability of a clause set (≤ 4 atoms: ≤ 16 rows). */
+function clausesSatisfiable(clauses: readonly Clause[], atoms: readonly string[]): boolean {
+  for (let mask = 0; mask < 1 << atoms.length; mask++) {
+    const value = (l: string) => {
+      const i = atoms.indexOf(l.replace('¬', ''));
+      const v = ((mask >> i) & 1) === 1;
+      return l.startsWith('¬') ? !v : v;
+    };
+    if (clauses.every((c) => c.some(value))) return true;
+  }
+  return false;
+}
+
+interface ResolutionInstance {
+  readonly atoms: readonly string[];
+  /** The clause set, in presentation order. */
+  readonly clauses: readonly Clause[];
 }
 
 /**
- * A formula that is (almost) in clause form, as in exam resolution tasks:
- * a conjunction of clauses, where on exam level at most one clause is
- * written as an implication or as a negated conjunction.
+ * A minimally unsatisfiable clause set built by splitting: start from {X}, {¬X}
+ * and repeatedly replace a clause K by K ∪ {Y} and K ∪ {¬Y} for an atom Y not
+ * in K. Every split keeps the set minimally unsatisfiable (and needs one more
+ * resolution step), so large instances need no search.
  */
-function nearCnfFormula(rng: Rng, atoms: readonly string[], level: Level): Formula {
-  const n = rng.int(1, 2);
-  const clauses = Array.from({ length: n }, () => randomClause(rng, atoms, 1, 3));
-  const rewrite = level === 'medium' ? rng.int(-1, n - 1) : -1;
-  const shown = clauses.map((c, i) => {
-    if (i !== rewrite || c.length < 2) return disj(c);
-    const [first, ...rest] = c;
-    // ¬A ∨ R  is shown as  A → R;  ¬A ∨ ¬B  as  ¬(A ∧ B).
-    if (
-      rest.every((x) => x.kind === 'not') &&
-      first.kind === 'not' &&
-      c.length === 2 &&
-      rng.chance(0.5)
-    )
-      return neg(bin('and', neg(first), neg(rest[0])));
-    return bin('imp', neg(first), disj(rest));
-  });
-  return shown.reduce((x, y) => bin('and', x, y));
-}
-
-/** A simple goal: a literal, or two literals joined by ∧, ∨ or →. */
-function simpleGoal(rng: Rng, atoms: readonly string[], level: Level): Formula {
-  if (level === 'very-easy' || rng.chance(0.3)) return lit(rng, rng.pick(atoms));
-  const [a, b] = rng.shuffle(atoms);
-  const op = rng.pick(['and', 'or', 'imp'] as const);
-  return bin(op, op === 'imp' ? atom(a) : lit(rng, a), lit(rng, b));
+function splitInstance(rng: Rng, atoms: readonly string[], n: number, width: number): Clause[] {
+  const x = rng.pick(atoms);
+  let clauses: Clause[] = [[x], [`¬${x}`]];
+  for (let guard = 0; clauses.length < n && guard < 200; guard++) {
+    const i = rng.int(0, clauses.length - 1);
+    const k = clauses[i];
+    const free = atoms.filter((a) => !k.some((l) => l.replace('¬', '') === a));
+    if (k.length >= width || free.length === 0) continue;
+    const y = rng.pick(free);
+    clauses = [
+      ...clauses.slice(0, i),
+      P.clause([...k, y]),
+      P.clause([...k, `¬${y}`]),
+      ...clauses.slice(i + 1),
+    ];
+  }
+  return rng.shuffle(clauses);
 }
 
 function resolutionInstance(rng: Rng, level: Level): ResolutionInstance {
   const C = RESOLUTION_LEVELS[level];
-  const nearCnf = level !== 'hard';
-  for (let attempt = 0; attempt < 8000; attempt++) {
-    const atoms = rng.chance(C.atoms4) ? ['A', 'B', 'C', 'D'] : ['A', 'B', 'C'];
-    const k = rng.int(C.k[0], C.k[1]);
-    const premises = Array.from({ length: k }, () =>
-      nearCnf ? nearCnfFormula(rng, atoms, level) : randomFormula(rng, atoms, 2),
-    );
-    const goal = nearCnf ? simpleGoal(rng, atoms, level) : randomFormula(rng, atoms, rng.int(1, 2));
-    if (premises.some(hasTrivialBinary)) continue;
-    if (P.atoms(...premises, goal).length !== atoms.length) continue;
-    if (premises.some((p) => size(p) > (nearCnf ? 12 : C.maxSize)) || size(goal) > 6) continue;
-    if (!P.entails(premises, goal).holds) continue;
-    if (P.tautology(goal).holds) continue;
-    if (P.satisfying(conj(premises)) === undefined) continue;
-    if (
-      premises.some(
-        (_, i) =>
-          P.entails(
-            premises.filter((_, j) => j !== i),
-            goal,
-          ).holds,
-      )
-    )
+  if (level === 'hard') {
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const atoms = ATOMS.slice(0, C.atoms[1]);
+      const clauses = splitInstance(rng, atoms, rng.int(C.clauses[0], C.clauses[1]), C.width);
+      if (new Set(clauses.flat().map((l) => l.replace('¬', ''))).size !== atoms.length) continue;
+      if (clauses.filter((c) => c.length === 3).length < C.wide) continue;
+      const proof = P.refute(clauses);
+      if (!proof || proof.steps.length < C.steps[0] || proof.steps.length > C.steps[1]) continue;
+      return { atoms, clauses };
+    }
+  }
+  for (let attempt = 0; attempt < 60000; attempt++) {
+    const atoms = ATOMS.slice(0, rng.int(C.atoms[0], C.atoms[1]));
+    const n = rng.int(C.clauses[0], C.clauses[1]);
+    const keys = new Set<string>();
+    const clauses: Clause[] = [];
+    for (let i = 0; i < n * 3 && clauses.length < n; i++) {
+      const width = rng.int(1, Math.min(C.width, atoms.length));
+      const c = P.clause(
+        rng
+          .shuffle(atoms)
+          .slice(0, width)
+          .map((a) => (rng.chance(0.5) ? `¬${a}` : a)),
+      );
+      if (keys.has(P.clauseKey(c))) continue;
+      keys.add(P.clauseKey(c));
+      clauses.push(c);
+    }
+    if (clauses.length !== n) continue;
+    if (clauses.filter((c) => c.length === 3).length < C.wide) continue;
+    if (clauses.filter((c) => c.length === 1).length > Math.ceil(n / 2)) continue;
+    if (new Set(clauses.flat().map((l) => l.replace('¬', ''))).size !== atoms.length) continue;
+    // No clause subsumes another (they would be pointless).
+    if (clauses.some((c, i) => clauses.some((d, j) => i !== j && c.every((l) => d.includes(l)))))
       continue;
-    const clauses = dedupeClauses([
-      ...premises.flatMap((p) => P.clauseSetOf(p)),
-      ...P.clauseSetOf(neg(goal)),
-    ]);
+    // Minimally unsatisfiable: unsatisfiable, and every clause is needed.
+    if (clausesSatisfiable(clauses, atoms)) continue;
     if (
-      clauses.length < C.clauses[0] ||
-      clauses.length > C.clauses[1] ||
-      clauses.some((c) => c.length > C.width)
+      clauses.some(
+        (_, i) =>
+          !clausesSatisfiable(
+            clauses.filter((_, j) => j !== i),
+            atoms,
+          ),
+      )
     )
       continue;
     const proof = P.refute(clauses);
     if (!proof || proof.steps.length < C.steps[0] || proof.steps.length > C.steps[1]) continue;
-    return { premises, goal, clauses, proof };
+    return { atoms, clauses };
   }
-  // Deterministic fallback (practically unreachable).
-  const premises = [bin('imp', atom('A'), atom('B')), bin('imp', atom('B'), atom('C')), atom('A')];
-  const goal = atom('C');
-  const clauses = dedupeClauses([
-    ...premises.flatMap((p) => P.clauseSetOf(p)),
-    ...P.clauseSetOf(neg(goal)),
-  ]);
-  return { premises, goal, clauses, proof: P.refute(clauses) as ResolutionInstance['proof'] };
+  // Deterministic fallback (practically unreachable): the exam's own shape.
+  return {
+    atoms: ['A', 'B', 'C'],
+    clauses: [['A', 'B', '¬C'], ['C'], ['¬A', 'B', '¬C'], ['¬B'], ['A', '¬B']].map(P.clause),
+  };
 }
+
+const litF = (l: string): Formula => (l.startsWith('¬') ? neg(atom(l.slice(1))) : atom(l));
+const disj = (fs: readonly Formula[]) => fs.reduce((x, y) => bin('or', x, y));
+
+/** A clause as a disjunction, literals in a random order. */
+function clauseFormula(rng: Rng, c: Clause): Formula {
+  return disj(rng.shuffle(c).map(litF));
+}
+
+/**
+ * The same clause written with one light rewrite, if it has ≥ 2 literals:
+ * ¬A ∨ R as A → R, ¬A ∨ ¬B as ¬(A ∧ B), or ¬A ∨ ¬B ∨ R as (A ∧ B) → R.
+ */
+function rewrittenClause(rng: Rng, c: Clause): Formula | undefined {
+  if (c.length < 2) return undefined;
+  const lits = rng.shuffle(c);
+  const negs = lits.filter((l) => l.startsWith('¬'));
+  const pos = lits.filter((l) => !l.startsWith('¬'));
+  if (c.length === 2 && negs.length === 2 && rng.chance(0.5))
+    return neg(bin('and', atom(negs[0].slice(1)), atom(negs[1].slice(1))));
+  if (negs.length >= 2 && pos.length >= 1 && rng.chance(0.4))
+    return bin(
+      'imp',
+      bin('and', atom(negs[0].slice(1)), atom(negs[1].slice(1))),
+      disj(lits.filter((l) => l !== negs[0] && l !== negs[1]).map(litF)),
+    );
+  const ante = negs[0] ?? lits[0];
+  const rest = lits.filter((l) => l !== ante);
+  return bin('imp', negs.length > 0 ? atom(ante.slice(1)) : neg(atom(ante)), disj(rest.map(litF)));
+}
+
+/** Groups clauses into formulas (conjunctions of 1–2 clauses), with up to `rewrites` rewrites. */
+function groupFormulas(rng: Rng, clauses: readonly Clause[], rewrites: number): Formula[] {
+  let left = rewrites;
+  const shown = clauses.map((c) => {
+    if (left > 0 && c.length >= 2 && rng.chance(0.6)) {
+      const r = rewrittenClause(rng, c);
+      if (r) {
+        left--;
+        return r;
+      }
+    }
+    return clauseFormula(rng, c);
+  });
+  const out: Formula[] = [];
+  for (let i = 0; i < shown.length;) {
+    const take = i + 1 < shown.length && rng.chance(0.45) ? 2 : 1;
+    out.push(conj(shown.slice(i, i + take)));
+    i += take;
+  }
+  return out;
+}
+
+/**
+ * A clause as the formula an exam would write: a two-literal clause with a
+ * negative literal as an implication (¬A ∨ B as A → B), else a disjunction.
+ */
+function implicationForm(rng: Rng, c: Clause): Formula {
+  const negs = c.filter((l) => l.startsWith('¬'));
+  if (c.length === 2 && negs.length >= 1) {
+    const ante = rng.pick(negs);
+    const rest = c.filter((l) => l !== ante);
+    return bin('imp', atom(ante.slice(1)), litF(rest[0]));
+  }
+  return clauseFormula(rng, c);
+}
+
+type ResolutionVariant = 'formula' | 'set' | 'consequence' | 'statement' | 'tautology';
 
 export const resolutionTask: TaskGenerator = {
   id: 'resolution-proof',
   title: 'Resolution proof',
   chapter: 6,
-  levels: ['very-easy', 'medium', 'hard'],
   levelText: {
-    'very-easy': { label: 'Easy', hint: 'The formulas are already clauses.' },
+    'very-easy': { label: 'Easy', hint: 'Few short clauses, already in clause form.' },
     medium: {
       label: 'Exam level',
-      hint: 'Almost in clause form, as in the exam: at most one small rewrite per formula.',
+      hint: 'Like the exam: three atoms, five or six clauses, at most one small rewrite.',
     },
     hard: {
       label: 'Impossible',
-      hint: 'Far beyond the exam: arbitrary formulas and long refutations.',
+      hint: 'Four atoms, long refutations; the conversion to clauses stays quick.',
     },
   },
   taskTypes: ['resolution', 'normal-forms'],
   blurb:
-    'Convert to clause form and derive $\\emptyset$ to prove a consequence, a tautology or unsatisfiability.',
+    'Derive $\\emptyset$ to prove that a formula is unsatisfiable, a consequence, or a tautology.',
   generate: (rng, seed, level) => {
+    const L = RESOLUTION_LEVELS[level];
     const inst = resolutionInstance(rng, level);
-    const variant =
+    const variant: ResolutionVariant = rng.pick(
       level === 'very-easy'
-        ? rng.pick(['consequence', 'unsat'] as const)
-        : rng.pick(['consequence', 'consequence', 'tautology', 'unsat'] as const);
-    const names = inst.premises.map((_, i) => `F_{${i + 1}}`);
+        ? (['formula', 'formula', 'set', 'consequence', 'statement'] as const)
+        : level === 'medium'
+          ? (['formula', 'formula', 'set', 'consequence', 'statement', 'statement'] as const)
+          : (['formula', 'set', 'consequence', 'statement', 'tautology'] as const),
+    );
+
+    // The consequence variants take one clause as the negated goal. A
+    // statement "… ⊨ G" prefers an all-negative clause, so that G reads
+    // like A ∧ B ∧ C; the others take a short clause.
+    const allNeg = (c: Clause) => c.every((l) => l.startsWith('¬'));
+    const goalIdx =
+      variant === 'statement'
+        ? ([
+            inst.clauses.findIndex((c) => c.length >= 2 && allNeg(c)),
+            inst.clauses.findIndex((c) => allNeg(c)),
+            inst.clauses.findIndex((c) => c.length <= 2),
+          ].find((i) => i >= 0) ?? -1)
+        : inst.clauses.findIndex((c) => c.length <= 2);
+    const usesGoal =
+      (variant === 'consequence' || variant === 'tautology' || variant === 'statement') &&
+      goalIdx >= 0;
+    const kind: ResolutionVariant =
+      usesGoal || variant === 'formula' || variant === 'set' ? variant : 'formula';
+    const premiseClauses = usesGoal ? inst.clauses.filter((_, i) => i !== goalIdx) : inst.clauses;
+    // ¬G is the goal clause: G = ¬l for a unit {l}, G = ¬l₁ ∧ ¬l₂ for {l₁, l₂}.
+    const goal = usesGoal
+      ? conj(inst.clauses[goalIdx].map((l) => litF(P.negateLiteral(l))))
+      : undefined;
 
     let intro: Block[];
     let goalText: string;
     let reduction: string;
     let toConvert: { label: string; f: Formula }[];
-    if (variant === 'consequence') {
-      intro = [
-        text('Consider the following formulas:'),
-        math(
-          `\\begin{aligned} ${[...inst.premises.map((p, i) => `${names[i]} &= ${tex(p)}`), `G &= ${tex(inst.goal)}`].join(' \\\\ ')} \\end{aligned}`,
+    if (kind === 'formula') {
+      const f = conj(
+        premiseClauses.map((c, i) =>
+          i === 0 && L.rewrites > 0 && rng.chance(0.3)
+            ? (rewrittenClause(rng, c) ?? clauseFormula(rng, c))
+            : clauseFormula(rng, c),
         ),
-      ];
-      goalText = `Use the resolution calculus to show that $\\{${names.join(', ')}\\} \\models G$.`;
-      reduction = `By Lemma 6.3, $\\{${names.join(', ')}\\} \\models G$ holds iff $\\{${names.join(', ')}, \\neg G\\}$ is unsatisfiable, and by Theorem 6.6 that is the case iff $\\emptyset$ can be derived from its clause set. So we convert $${names.join('$, $')}$ and $\\neg G$ to CNF.`;
-      toConvert = [
-        ...inst.premises.map((f, i) => ({ label: names[i], f })),
-        { label: '\\neg G', f: neg(inst.goal) },
-      ];
-    } else if (variant === 'tautology') {
-      const big = bin('imp', conj(inst.premises), inst.goal);
-      intro = [text('Consider the formula'), math(`F = ${tex(big)}`)];
-      goalText = 'Use the resolution calculus to show that $F$ is a tautology.';
-      reduction = `By Lemma 6.2, $F$ is a tautology iff $\\neg F$ is unsatisfiable. Since $\\neg(H \\rightarrow G) \\equiv H \\wedge \\neg G$, we have $\\neg F \\equiv ${tex(conj([...inst.premises, neg(inst.goal)]))}$, so $\\mathcal{K}(\\neg F)$ is the union of the clause sets of the conjuncts. By Theorem 6.6 it suffices to derive $\\emptyset$ from it.`;
-      toConvert = [
-        ...inst.premises.map((f, i) => ({ label: `\\text{conjunct } ${i + 1}`, f })),
-        { label: `\\text{conjunct } ${inst.premises.length + 1}`, f: neg(inst.goal) },
-      ];
-    } else {
-      // On easy and exam level the negated goal is listed already simplified.
-      const negGoal =
-        level === 'hard'
-          ? neg(inst.goal)
-          : (() => {
-              const st = P.cnfSteps(neg(inst.goal));
-              return st[st.length - 1].formula;
-            })();
-      const all = [...inst.premises, negGoal];
-      intro = [text('Consider the set of formulas'), math(setDisplay('M', all.map(tex)))];
+      );
+      intro = [text('Consider the formula'), math(`F = ${tex(f)}`)];
+      goalText = 'Use the resolution calculus to prove that $F$ is not satisfiable.';
+      reduction =
+        'By Theorem 6.6, $F$ is unsatisfiable iff $\\mathcal{K}(F) \\vdash_{\\mathrm{Res}} \\emptyset$. So we first need the clause set of $F$.';
+      toConvert = [{ label: 'F', f }];
+    } else if (kind === 'set') {
+      const fs = groupFormulas(rng, premiseClauses, L.rewrites);
+      intro = [text('Consider the set of formulas'), math(setDisplay('M', fs.map(tex)))];
       goalText = 'Use the resolution calculus to show that $M$ is unsatisfiable.';
       reduction =
-        'By Theorem 6.6, $M$ is unsatisfiable iff $\\mathcal{K}(M) \\vdash_{\\mathrm{Res}} \\emptyset$. First convert each formula to CNF.';
-      toConvert = all.map((f, i) => ({ label: `F_{${i + 1}}`, f }));
+        'By Theorem 6.6, $M$ is unsatisfiable iff $\\mathcal{K}(M) \\vdash_{\\mathrm{Res}} \\emptyset$. First bring each formula into CNF.';
+      toConvert = fs.map((f, i) => ({ label: `F_{${i + 1}}`, f }));
+    } else if (kind === 'statement') {
+      const premises = premiseClauses.map((c) => implicationForm(rng, c));
+      const g = goal as Formula;
+      const names = premises.map((_, i) => `F_{${i + 1}}`);
+      intro = [
+        text('Use the resolution calculus to prove the following statement.'),
+        math(`${tex(conj(premises))} \\models ${tex(g)}`),
+      ];
+      goalText = '';
+      reduction = `Write $${names[0]}, \\dots, ${names[names.length - 1]}$ for the conjuncts on the left and $G = ${tex(g)}$. The left side is true exactly when all $F_i$ are, so by Lemma 6.3 the statement holds iff $\\{${names.join(', ')}, \\neg G\\}$ is unsatisfiable, and by Theorem 6.6 that is the case iff $\\emptyset$ can be derived from its clause set. So we bring every $F_i$ and $\\neg G$ into CNF.`;
+      toConvert = [
+        ...premises.map((f, i) => ({ label: names[i], f })),
+        { label: '\neg G', f: neg(g) },
+      ];
+    } else {
+      const premises = groupFormulas(rng, premiseClauses, L.rewrites);
+      const names = premises.map((_, i) => `F_{${i + 1}}`);
+      const g = goal as Formula;
+      if (kind === 'consequence') {
+        intro = [
+          text('Consider the following formulas:'),
+          math(
+            `\\begin{aligned} ${[...premises.map((p, i) => `${names[i]} &= ${tex(p)}`), `G &= ${tex(g)}`].join(' \\\\ ')} \\end{aligned}`,
+          ),
+        ];
+        goalText = `Use the resolution calculus to show that $\\{${names.join(', ')}\\} \\models G$.`;
+        reduction = `By Lemma 6.3, $\\{${names.join(', ')}\\} \\models G$ holds iff $\\{${names.join(', ')}, \\neg G\\}$ is unsatisfiable, and by Theorem 6.6 that is the case iff $\\emptyset$ can be derived from its clause set. So we bring $${names.join('$, $')}$ and $\\neg G$ into CNF.`;
+        toConvert = [
+          ...premises.map((f, i) => ({ label: names[i], f })),
+          { label: '\\neg G', f: neg(g) },
+        ];
+      } else {
+        const big = bin('imp', conj(premises), g);
+        intro = [text('Consider the formula'), math(`F = ${tex(big)}`)];
+        goalText = 'Use the resolution calculus to show that $F$ is a tautology.';
+        reduction = `By Lemma 6.2, $F$ is a tautology iff $\\neg F$ is unsatisfiable. Since $\\neg(H \\rightarrow G) \\equiv H \\wedge \\neg G$, we have $\\neg F \\equiv ${tex(conj([...premises, neg(g)]))}$, so $\\mathcal{K}(\\neg F)$ is the union of the clause sets of the conjuncts. By Theorem 6.6 it suffices to derive $\\emptyset$ from it.`;
+        toConvert = [
+          ...premises.map((f, i) => ({ label: `\\text{conjunct } ${i + 1}`, f })),
+          { label: `\\text{conjunct } ${premises.length + 1}`, f: neg(g) },
+        ];
+      }
     }
 
     const conversions: Block[] = [];
+    const all: Clause[] = [];
     for (const { label, f } of toConvert) {
-      const { block, clauses } = cnfChain(f);
-      conversions.push(text(`$${label}$:`), block);
-      conversions.push(
-        text(
-          `$\\mathcal{K}(${label.startsWith('\\text') ? '\\cdot' : label}) = \\{${clauses.map(P.clauseTex).join(', ') || ''}\\}$`,
-        ),
-      );
+      const clauses = P.clauseSetOf(f);
+      all.push(...clauses);
+      const steps = P.cnfSteps(f);
+      const name = label.startsWith('\\text') ? '\\cdot' : label;
+      if (steps.length <= 1) {
+        conversions.push(
+          text(
+            `$${label}$ is already in CNF: $\\mathcal{K}(${name}) = \\{${clauses.map(P.clauseTex).join(', ')}\\}$`,
+          ),
+        );
+      } else {
+        const { block } = cnfChain(f);
+        conversions.push(text(`$${label}$:`), block);
+        conversions.push(
+          text(`$\\mathcal{K}(${name}) = \\{${clauses.map(P.clauseTex).join(', ')}\\}$`),
+        );
+      }
     }
+    const clauseSet = dedupeClauses(all);
+    const proof = P.refute(clauseSet) as NonNullable<ReturnType<typeof P.refute>>;
 
-    const n = inst.clauses.length;
+    const n = clauseSet.length;
     const label = new Map<number, string>();
-    inst.clauses.forEach((_, i) => label.set(i, `K_{${i + 1}}`));
-    inst.proof.steps.forEach((s, i) => label.set(s.result, `K_{${n + i + 1}}`));
-    const clauseRows = inst.clauses.map((c, i) => [`$K_{${i + 1}}$`, `$${P.clauseTex(c)}$`]);
-    const stepRows = inst.proof.steps.map((s) => [
+    clauseSet.forEach((_, i) => label.set(i, `K_{${i + 1}}`));
+    proof.steps.forEach((s, i) => label.set(s.result, `K_{${n + i + 1}}`));
+    const clauseRows = clauseSet.map((c, i) => [`$K_{${i + 1}}$`, `$${P.clauseTex(c)}$`]);
+    const stepRows = proof.steps.map((s) => [
       `$${label.get(s.result)}$`,
-      `$${P.clauseTex(inst.proof.clauses[s.result])}$`,
+      `$${P.clauseTex(proof.clauses[s.result])}$`,
       `resolvent of $${label.get(s.from[0])}$ and $${label.get(s.from[1])}$`,
     ]);
 
     const conclusion =
-      variant === 'consequence'
+      kind === 'consequence' || kind === 'statement'
         ? 'We derived $\\emptyset$, so the clause set is unsatisfiable (Theorem 6.6, soundness by Lemma 6.5) and therefore the consequence holds.'
-        : variant === 'tautology'
+        : kind === 'tautology'
           ? 'We derived $\\emptyset$, so $\\neg F$ is unsatisfiable and $F$ is a tautology.'
-          : 'We derived $\\emptyset$, so $M$ is unsatisfiable (Theorem 6.6).';
+          : kind === 'set'
+            ? 'We derived $\\emptyset$, so $M$ is unsatisfiable (Theorem 6.6).'
+            : 'We derived $\\emptyset$, so $F$ is unsatisfiable (Theorem 6.6).';
 
     return {
       generator: 'resolution-proof',
       seed,
-      intro: [...intro, text(goalText)],
+      intro: goalText ? [...intro, text(goalText)] : intro,
       parts: [
         {
           label: 'a',
@@ -361,7 +505,7 @@ export const resolutionTask: TaskGenerator = {
           solution: [
             text(reduction),
             ...conversions,
-            text('Together (duplicates removed):'),
+            text(toConvert.length > 1 ? 'Together (duplicates removed):' : 'Numbered:'),
             table(['', 'Clause'], clauseRows),
           ],
         },
@@ -585,7 +729,6 @@ export const calculusTask: TaskGenerator = {
     const C = byLevel(level, {
       // steps = rule applications in the final derivation (exam: at most 5).
       'very-easy': { rules: [3, 3], steps: [2, 2], leaves: [2, 3], unique: 6, depth: 2 },
-      easy: { rules: [3, 3], steps: [2, 3], leaves: [2, 4], unique: 7, depth: 3 },
       medium: { rules: [3, 4], steps: [3, 5], leaves: [2, 5], unique: 9, depth: 4 },
       hard: { rules: [4, 5], steps: [6, 8], leaves: [3, 7], unique: 14, depth: 5 },
     });
@@ -953,7 +1096,6 @@ function descend(
 function prenexFormula(rng: Rng, level: Level): PFormula {
   const C = byLevel(level, {
     'very-easy': { leftDepth: 0, rightQ: 0, neg: 0, q: [1, 2], clash: false },
-    easy: { leftDepth: 1, rightQ: 0.5, neg: 0.3, q: [2, 2], clash: false },
     medium: { leftDepth: 1, rightQ: 0.75, neg: 0.45, q: [2, 3], clash: true },
     hard: { leftDepth: 2, rightQ: 1, neg: 0.6, q: [3, 4], clash: true },
   });
@@ -1041,7 +1183,6 @@ export const normalFormTask: TaskGenerator = {
   generate: (rng, seed, level) => {
     const C = byLevel(level, {
       'very-easy': { atoms: ['A', 'B'], depth: 2, size: [4, 6], ones: [1, 3], steps: [2, 4] },
-      easy: { atoms: ['A', 'B', 'C'], depth: 2, size: [5, 7], ones: [2, 6], steps: [2, 4] },
       medium: { atoms: ['A', 'B', 'C'], depth: 3, size: [6, 9], ones: [2, 6], steps: [3, 5] },
       hard: { atoms: ['A', 'B', 'C', 'D'], depth: 3, size: [10, 14], ones: [4, 12], steps: [5, 9] },
     });

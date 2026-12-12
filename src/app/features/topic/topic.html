@@ -106,6 +106,9 @@
               @for (d of docs(); track d.id) {
                 <li>
                   <a class="link" [href]="d.file" target="_blank" rel="noopener">{{ d.title }}</a>
+                  @if (d.author) {
+                    <span class="text-muted"> · by {{ d.author }}</span>
+                  }
                 </li>
               }
             </ul>

@@ -106,74 +106,96 @@
   Chapter {{ group().ch.n }}, {{ visibleCount() }} concepts shown
 </p>
 
-<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-  <div>
-    <h2 class="mb-3 font-serif text-xl font-semibold text-ink">
-      Chapter {{ group().ch.n }} · {{ group().ch.title }}
-    </h2>
-    <div class="sections">
-      @for (t of group().topics; track t.id) {
-        <section
-          class="section-card"
-          [style.--chapter]="group().ch.color"
-          [attr.aria-labelledby]="'sec-' + t.id"
-        >
-          <div class="section-head">
-            <h3 [id]="'sec-' + t.id" class="text-sm font-semibold leading-snug">
-              <a class="text-ink no-underline hover:text-brand" [routerLink]="['/topics', t.id]"
-                >§{{ t.id }} {{ t.title }}</a
-              >
-              @if (t.starred) {
-                <span
-                  class="font-normal text-muted"
-                  title="starred in the script: not exam material"
-                  >★</span
-                >
-              }
-            </h3>
-            <div class="mt-1.5 flex items-center gap-2">
-              <div class="weight-track flex-1" aria-hidden="true">
-                <div class="weight-fill" [style.width.%]="t.heat * 100"></div>
-              </div>
-              <span class="whitespace-nowrap text-right text-xs text-muted">{{
-                t.heat === 0 ? 'not in exams' : 'weight ' + (t.heat * 100).toFixed(0)
-              }}</span>
-            </div>
-          </div>
-          <ul class="mt-2 flex flex-col gap-0.5">
-            @for (c of t.shown; track c.id) {
-              @let st = nodeState(c.id);
-              <li>
-                <button
-                  type="button"
-                  class="concept-row"
-                  [attr.data-kind]="c.kind"
-                  [attr.data-state]="st"
-                  [attr.aria-pressed]="st === 'selected'"
-                  (click)="select(st === 'selected' ? undefined : c.id)"
-                >
-                  <span class="badge">{{ kindShort(c) }} {{ c.number }}</span>
-                  <span class="concept-name">{{ c.label }}</span>
-                  @if (st === 'ancestor') {
-                    <span class="relation-tag">needed</span>
-                  } @else if (st === 'descendant') {
-                    <span class="relation-tag">uses it</span>
-                  }
-                  <span class="sr-only">, exam weight {{ heatLevel(c) }} of 3</span>
-                  <span class="dots" aria-hidden="true">
-                    @for (d of [0, 1, 2]; track d) {
-                      <span class="heat-dot" [class.off]="d >= heatLevel(c)"></span>
-                    }
-                  </span>
-                </button>
-              </li>
-            }
-          </ul>
-        </section>
-      } @empty {
-        <p class="text-muted">No concept of this chapter is used by exam task types.</p>
-      }
+<div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+  <div class="min-w-0">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="m-0 font-serif text-xl font-semibold text-ink">
+        Chapter {{ group().ch.n }} · {{ group().ch.title }}
+      </h2>
+      <div class="segmented" role="group" aria-label="View">
+        <button type="button" [attr.aria-pressed]="mode() === 'graph'" (click)="setMode('graph')">
+          <span aria-hidden="true">⤳</span> Graph
+        </button>
+        <button type="button" [attr.aria-pressed]="mode() === 'list'" (click)="setMode('list')">
+          <span aria-hidden="true">☰</span> List
+        </button>
+      </div>
     </div>
+    @if (mode() === 'graph') {
+      <app-concept-graph
+        [concepts]="shownConcepts()"
+        [lanes]="group().topics"
+        [chapterLabel]="'Chapter ' + group().ch.n"
+        [stateOf]="stateFn"
+        [heatOf]="heatFn"
+        [selectedId]="selectedId()"
+        (pick)="select($event)"
+      />
+    } @else {
+      <div class="sections">
+        @for (t of group().topics; track t.id) {
+          <section
+            class="section-card"
+            [style.--chapter]="group().ch.color"
+            [attr.aria-labelledby]="'sec-' + t.id"
+          >
+            <div class="section-head">
+              <h3 [id]="'sec-' + t.id" class="text-sm font-semibold leading-snug">
+                <a class="text-ink no-underline hover:text-brand" [routerLink]="['/topics', t.id]"
+                  >§{{ t.id }} {{ t.title }}</a
+                >
+                @if (t.starred) {
+                  <span
+                    class="font-normal text-muted"
+                    title="starred in the script: not exam material"
+                    >★</span
+                  >
+                }
+              </h3>
+              <div class="mt-1.5 flex items-center gap-2">
+                <div class="weight-track flex-1" aria-hidden="true">
+                  <div class="weight-fill" [style.width.%]="t.heat * 100"></div>
+                </div>
+                <span class="whitespace-nowrap text-right text-xs text-muted">{{
+                  t.heat === 0 ? 'not in exams' : 'weight ' + (t.heat * 100).toFixed(0)
+                }}</span>
+              </div>
+            </div>
+            <ul class="mt-2 flex flex-col gap-0.5">
+              @for (c of t.shown; track c.id) {
+                @let st = nodeState(c.id);
+                <li>
+                  <button
+                    type="button"
+                    class="concept-row"
+                    [attr.data-kind]="c.kind"
+                    [attr.data-state]="st"
+                    [attr.aria-pressed]="st === 'selected'"
+                    (click)="select(st === 'selected' ? undefined : c.id)"
+                  >
+                    <span class="badge">{{ kindShort(c) }} {{ c.number }}</span>
+                    <span class="concept-name">{{ c.label }}</span>
+                    @if (st === 'ancestor') {
+                      <span class="relation-tag">needed</span>
+                    } @else if (st === 'descendant') {
+                      <span class="relation-tag">uses it</span>
+                    }
+                    <span class="sr-only">, exam weight {{ heatLevel(c) }} of 3</span>
+                    <span class="dots" aria-hidden="true">
+                      @for (d of [0, 1, 2]; track d) {
+                        <span class="heat-dot" [class.off]="d >= heatLevel(c)"></span>
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <p class="text-muted">No concept of this chapter is used by exam task types.</p>
+        }
+      </div>
+    }
   </div>
 
   <div
@@ -349,18 +371,19 @@
       <h2 class="font-semibold text-ink">How to read the map</h2>
       <ul class="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted">
         <li>
-          Each row is one numbered item of the script: D = definition, T/L/C = theorem, lemma,
-          corollary.
+          In the <strong class="text-ink">graph</strong>, each row band is a section of the script;
+          a concept sits one column to the right of the deepest thing it needs. Read left to right:
+          foundations first, results last.
         </li>
         <li>
-          Select a row: what it builds on is marked <strong class="text-ink">needed</strong>, what
-          builds on it <strong class="text-ink">uses it</strong>. The chapter buttons count linked
-          concepts in other chapters.
+          Select a node or row: what it needs lights up in orange, what builds on it in blue. The
+          chapter buttons count linked concepts in other chapters.
         </li>
+        <li>Darker nodes, the bars and the dots show how much exam weight depends on a concept.</li>
         <li>
-          The bar under a section and the dots on a row show how much exam weight depends on it.
+          The <strong class="text-ink">list</strong> shows the full names; section titles link to
+          the section pages with exam tasks, slides and sheets.
         </li>
-        <li>Section titles link to the section pages with exam tasks, slides and sheets.</li>
       </ul>
     }
   </aside>

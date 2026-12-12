@@ -62,7 +62,6 @@ export const relationTask: TaskGenerator = {
   generate: (rng, seed, level) => {
     const C = byLevel(level, {
       'very-easy': { n: 3, rho: [3, 4], sigma: [2, 3], parts: 2 },
-      easy: { n: 4, rho: [3, 5], sigma: [3, 4], parts: 3 },
       medium: { n: 4, rho: [4, 6], sigma: [3, 5], parts: 4 },
       hard: { n: 5, rho: [6, 9], sigma: [4, 7], parts: 4 },
     });
@@ -196,7 +195,6 @@ export const posetTask: TaskGenerator = {
   generate: (rng, seed, level) => {
     const C = byLevel(level, {
       'very-easy': { size: [5, 5], s: [2, 2], parts: 2 },
-      easy: { size: [5, 6], s: [2, 2], parts: 3 },
       medium: { size: [6, 8], s: [2, 3], parts: 4 },
       hard: { size: [8, 9], s: [3, 3], parts: 4 },
     });

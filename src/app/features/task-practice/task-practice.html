@@ -1,6 +1,6 @@
 @if (generator(); as g) {
   <nav class="mb-4 flex flex-wrap items-center gap-2 text-sm" aria-label="Task context">
-    <a class="link" routerLink="/practice">← Practice</a>
+    <a class="link tap inline-flex items-center" routerLink="/practice">← Practice</a>
     <app-chapter-chip [n]="g.chapter" />
     @for (t of taskTypes(); track t.id) {
       <a class="chip" [routerLink]="['/tasks', t.id]"><app-rich-text [text]="t.title" /></a>
@@ -78,6 +78,14 @@
       <button type="button" class="btn btn-primary" (click)="next()">New task →</button>
       <button type="button" class="btn" (click)="toggleAll()">
         {{ allOpen() ? 'Hide all solutions' : 'Show all solutions' }}
+      </button>
+      <button
+        type="button"
+        class="btn"
+        (click)="solved()"
+        title="Your own judgement: compare with the solution first"
+      >
+        <span aria-hidden="true">🎉</span> I solved it
       </button>
       <span class="ml-auto text-xs text-muted">
         {{ activeLevelInfo()?.label }} · seed {{ activeSeed() }}. The URL reproduces exactly this

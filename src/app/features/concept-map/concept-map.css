@@ -11,6 +11,7 @@
   scroll-snap-type: x proximity;
 }
 .chapter-pill {
+  position: relative;
   flex: 0 0 auto;
   scroll-snap-align: start;
   display: grid;
@@ -93,7 +94,6 @@
   padding: 0.3rem 0.4rem;
   border: 1px solid transparent;
   border-radius: 0.6rem;
-  background: transparent;
   color: var(--ink);
   text-align: left;
   line-height: 1.25;
@@ -178,14 +178,6 @@
 }
 .concept-row[data-state='dim'] .badge {
   border-color: var(--line);
-}
-
-.legend-swatch {
-  display: inline-block;
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: 0.25rem;
-  border: 1.5px solid currentColor;
 }
 
 /* ── detail panel: sticky column on desktop, bottom sheet on phones ── */

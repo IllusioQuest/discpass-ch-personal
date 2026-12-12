@@ -17,7 +17,7 @@ Decisions live in [`docs/decisions/`](docs/decisions), open items in
 |---|---|
 | `/exams` | Exam analytics: points per chapter, chapter mix per exam, Maurer vs. Hofheinz, task types ranked by points, heat map, all exams |
 | `/tasks`, `/tasks/:id` | 50 recurring task types: recipe, pitfalls, script results, every past occurrence ("HS25 T2b") → VIS; self-rating |
-| `/map` | Concept map of all 262 numbered definitions/results by section, exam weight, and a neighbourhood graph of prerequisites |
+| `/map` | Concept map of all 262 numbered definitions/results: a dependency graph per chapter (sections as lanes, prerequisites to the left), a list view, and exam weight |
 | `/topics`, `/topics/:id` | One page per script section: exam occurrences, concepts, slides, sheets, labs |
 | `/practice` | 13 generators of full exam-style tasks with computed worked solutions (not graded), and 19 drills of short questions checked by the kernel |
 | `/practice/tasks/:id?seed=` | One generated task, reproducible from its seed |
@@ -50,7 +50,7 @@ House rules (details in [`CLAUDE.md`](CLAUDE.md)):
 [MIT](LICENSE), including the session slides and handouts in
 `public/documents/`. Not covered: the official exercise sheets in
 `public/sheets/` and the original course content (the script), which belong to
-the course team.
+the course team, and the week-12 slides by Diego Strebel.
 
 ## Content rules (short version)
 

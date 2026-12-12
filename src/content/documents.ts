@@ -40,6 +40,13 @@ export interface CourseDocument {
   readonly summary?: string;
   /** Script sections the session covered, e.g. `['3.3', '3.4']`. */
   readonly covers?: readonly string[];
+  /**
+   * Set when someone other than the maintainer made the document (e.g. a TA
+   * who took over a session). Shown as a credit; such documents are published
+   * with their author's consent, unchanged apart from removing lecturer photos,
+   * and are not covered by the MIT licence.
+   */
+  readonly author?: string;
 }
 
 /**
@@ -186,6 +193,18 @@ export const COURSE_DOCUMENTS: readonly CourseDocument[] = [
     file: `${DOCUMENT_ROOT}2026-11-30_week11_codes-proof-systems-logic.pdf`,
     summary: 'Error-correcting codes, proof systems, syntax and semantics, calculi.',
     covers: ['5.9', '6.2', '6.3', '6.4'],
+  },
+  {
+    id: 'week12-slides',
+    title: 'Session 12 — Propositional & predicate logic',
+    week: 12,
+    sessionDate: '2026-12-07',
+    kind: 'slides',
+    file: `${DOCUMENT_ROOT}2026-12-07_week12_propositional-predicate-logic.pdf`,
+    summary:
+      'Diego Strebel took over this session. Truth assignments, CNF/DNF and how to convert, predicate logic semantics, prenex form.',
+    covers: ['6.5', '6.6'],
+    author: 'Diego Strebel',
   },
 ];
 

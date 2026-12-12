@@ -37,6 +37,6 @@ export function makeTask(id: string, seed: number, level: Level = 'medium'): Gen
   if (!g) throw new Error(`Unknown task generator ${id}`);
   if (g.levels && !g.levels.includes(level)) level = 'medium';
   // Mix the level into the seed so that levels give unrelated instances.
-  const salt = { 'very-easy': 0x9e37, easy: 0x85eb, medium: 0, hard: 0xc2b2 }[level];
+  const salt = { 'very-easy': 0x9e37, medium: 0, hard: 0xc2b2 }[level];
   return { ...g.generate(createRng((seed ^ (salt * 0x10001)) >>> 0), seed, level), level };
 }

@@ -13,6 +13,8 @@ export interface StudyLink {
   readonly tags?: readonly string[];
   /** Marked as a personal recommendation. */
   readonly recommended?: boolean;
+  /** A decorative emoji for the card. */
+  readonly icon?: string;
 }
 
 export interface LinkGroup {
@@ -35,6 +37,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
     links: [
       {
         title: 'Moodle course page',
+        icon: '🏛️',
         url: 'https://moodle-app2.let.ethz.ch/course/view.php?id=28577',
         description:
           'The official course page: announcements, the script, exercise sheets and everything organisational.',
@@ -42,6 +45,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
       },
       {
         title: 'VIS exam collection',
+        icon: '📝',
         url: 'https://exams.vis.ethz.ch/category/DiskreteMathematik',
         by: 'VIS',
         description:
@@ -57,6 +61,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
     links: [
       {
         title: 'Discrete Math HS 2026',
+        icon: '🧩',
         url: 'https://diegostrebel.com/teaching/',
         by: 'Diego Strebel (TA)',
         description:
@@ -66,6 +71,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
       },
       {
         title: 'DiscMath',
+        icon: '🎯',
         url: 'https://discmath.ch/',
         by: 'student TAs (since HS24)',
         description:
@@ -74,6 +80,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
       },
       {
         title: 'The script online',
+        icon: '📖',
         url: 'https://manuelmeister.github.io/dm/',
         by: 'students, after U. Maurer',
         description:
@@ -82,6 +89,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
       },
       {
         title: 'Discrete Maths notes',
+        icon: '🗒️',
         url: 'https://cs.shivi.io/01-Semesters-(BSc)/Semester-1/Discrete-Maths/',
         by: 'Shivram Sambhus',
         description: "A student's lecture-by-lecture notes on the course (Maurer's lectures).",
@@ -89,6 +97,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
       },
       {
         title: 'Group theory, abstraction, and the 196,883-dimensional monster',
+        icon: '🎬',
         url: 'https://youtu.be/mH0oCDa74tE',
         by: '3Blue1Brown',
         description: 'A visual introduction to what groups are and why abstraction pays off.',
@@ -103,6 +112,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
     links: [
       {
         title: 'Abstract Algebra',
+        icon: '🎥',
         url: 'https://www.youtube.com/playlist?list=PL22w63XsKjqxaZ-v5N4AprggFkQXgkNoP',
         by: 'Michael Penn',
         description: 'A full lecture course on abstract algebra: groups, rings, fields.',
@@ -110,6 +120,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
       },
       {
         title: 'Number Theory',
+        icon: '🔢',
         url: 'https://www.youtube.com/playlist?list=PL22w63XsKjqwn2V9CiP7cuSGv9plj71vv',
         by: 'Michael Penn',
         description: 'A full lecture course on elementary number theory.',
@@ -117,6 +128,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
       },
       {
         title: 'Algebra I — transcribed lecture notes',
+        icon: '📘',
         url: 'https://github.com/mpmtx/algebra-1-ai-transcription-fall-2026',
         by: 'mpmtx',
         description:

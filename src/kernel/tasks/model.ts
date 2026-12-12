@@ -40,20 +40,20 @@ export interface TaskPart {
 }
 
 /**
- * Difficulty of a generated task. `medium` is calibrated to a typical exam
- * part; the others scale numbers, sizes and the number of parts.
+ * Difficulty of a generated task, shown as Easy / Exam level / Impossible.
+ * `medium` is calibrated to a typical exam part; `very-easy` is clearly
+ * smaller, `hard` larger. (The ids are kept stable for existing links.)
  */
-export type Level = 'very-easy' | 'easy' | 'medium' | 'hard';
+export type Level = 'very-easy' | 'medium' | 'hard';
 
 export const LEVELS: readonly {
   readonly id: Level;
   readonly label: string;
   readonly hint: string;
 }[] = [
-  { id: 'very-easy', label: 'Very easy', hint: 'Warm-up: small instances, fewer parts.' },
-  { id: 'easy', label: 'Easy', hint: 'Smaller than in the exam, same steps.' },
+  { id: 'very-easy', label: 'Easy', hint: 'Warm-up: clearly smaller than in the exam.' },
   { id: 'medium', label: 'Exam level', hint: 'About the size of a typical exam part.' },
-  { id: 'hard', label: 'Hard', hint: 'Larger than a typical exam part.' },
+  { id: 'hard', label: 'Impossible', hint: 'Harder than any exam part. For the ambitious.' },
 ];
 
 export const isLevel = (x: unknown): x is Level => LEVELS.some((l) => l.id === x);
@@ -61,7 +61,7 @@ export const isLevel = (x: unknown): x is Level => LEVELS.some((l) => l.id === x
 /** Picks the value for a level. */
 export const byLevel = <T>(level: Level, values: Readonly<Record<Level, T>>): T => values[level];
 
-/** Index of a level: 0 (very easy) … 3 (hard). */
+/** Index of a level: 0 (easy) … 2 (impossible). */
 export const levelIndex = (level: Level): number => LEVELS.findIndex((l) => l.id === level);
 
 export interface GeneratedTask {

@@ -1,43 +1,41 @@
-<section class="pb-6 pt-2 sm:pt-6" aria-labelledby="hero-title">
-  <p class="eyebrow">Diskrete Mathematik · ETH Zürich · exam preparation</p>
-  <h1
-    id="hero-title"
-    class="mt-2 max-w-3xl font-serif text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl"
-  >
-    Prepare for the exam with what it <span class="text-brand">actually</span> asks.
-  </h1>
-  <p class="lead mt-4">
-    Built from a point-by-point analysis of all {{ examCount }} past exams (HS17 – FS26) and the
-    full lecture notes: know which task types come up, learn a recipe for each, see how the concepts
-    connect, and practise with questions that are checked by computation.
-  </p>
-  <div class="mt-6 flex flex-wrap gap-3">
-    <a routerLink="/exams" class="btn btn-primary px-5 py-2.5 text-base">See what the exam asks</a>
-    <a routerLink="/practice" class="btn px-5 py-2.5 text-base">Start practising</a>
+<section class="hero pb-6 pt-2 sm:pt-6" aria-labelledby="hero-title">
+  <div>
+    <p class="eyebrow">Diskrete Mathematik · ETH Zürich · exam preparation</p>
+    <h1
+      id="hero-title"
+      class="mt-2 max-w-3xl font-serif text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl"
+    >
+      Prepare for the exam with what it <span class="marker">actually</span> asks.
+    </h1>
+    <p class="lead mt-4">
+      Built from a point-by-point analysis of all {{ examCount }} past exams (HS17 – FS26) and the
+      full lecture notes: know which task types come up, learn a recipe for each, see how the
+      concepts connect, and practise with questions that are checked by computation.
+    </p>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <a routerLink="/exams" class="btn btn-primary px-5 py-2.5 text-base"
+        >See what the exam asks</a
+      >
+      <a routerLink="/practice" class="btn px-5 py-2.5 text-base">Start practising</a>
+    </div>
   </div>
+  <figure class="sticky-note">
+    <blockquote class="m-0">
+      <p class="m-0">{{ advice }}</p>
+    </blockquote>
+    <figcaption class="mt-3 text-sm">— Dario, your TA</figcaption>
+  </figure>
 </section>
 
 <ul class="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="At a glance">
-  <li class="card">
-    <p class="text-2xl font-semibold text-ink">{{ examCount }}</p>
-    <p class="text-sm text-muted">exams analysed</p>
-  </li>
-  <li class="card">
-    <p class="text-2xl font-semibold text-ink">{{ typeCount }}</p>
-    <p class="text-sm text-muted">task types</p>
-  </li>
-  <li class="card">
-    <p class="text-2xl font-semibold text-ink">{{ conceptCount }}</p>
-    <p class="text-sm text-muted">concepts mapped</p>
-  </li>
-  <li class="card">
-    <p class="text-2xl font-semibold text-ink">{{ drillCount }}</p>
-    <p class="text-sm text-muted">drills</p>
-  </li>
-  <li class="card col-span-2 sm:col-span-1">
-    <p class="text-2xl font-semibold text-ink">{{ labCount }}</p>
-    <p class="text-sm text-muted">labs</p>
-  </li>
+  @for (s of glance; track s.set) {
+    <li [class]="$last ? 'card stat col-span-2 sm:col-span-1' : 'card stat'">
+      <p class="text-2xl font-semibold text-ink">
+        <span class="stat-set" aria-hidden="true">|{{ s.set }}| = </span>{{ s.n }}
+      </p>
+      <p class="text-sm text-muted">{{ s.label }}</p>
+    </li>
+  }
 </ul>
 
 <section aria-labelledby="notes-title" class="notes">
@@ -163,10 +161,15 @@
           class="card flex h-full flex-col gap-1 no-underline hover:border-brand"
           [routerLink]="t.path"
         >
+          <span class="tool-icon" aria-hidden="true">{{ t.icon }}</span>
           <span class="text-lg font-semibold text-ink">{{ t.title }}</span>
           <span class="text-sm text-muted">{{ t.text }}</span>
         </a>
       </li>
     }
   </ul>
+</section>
+
+<section class="max-w-2xl" aria-labelledby="meme-title">
+  <app-meme-break />
 </section>

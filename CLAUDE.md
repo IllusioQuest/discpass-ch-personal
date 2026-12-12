@@ -87,9 +87,14 @@ swapped in later.
   are never committed or published** — not as files, not as excerpts. The raw
   `exercise_sheets/` drop folder stays gitignored; CI checks file names and
   the manifest (`tools/exercise-sheets.spec.ts`).
-- `ta_slides/` is a raw drop folder (gitignored); only the maintainer's own
-  files are copied into `public/documents/hs26/`. Other TAs' slides and
-  official sheets in it are not published.
+- `ta_slides/` is a raw drop folder (gitignored); the maintainer's own
+  files are copied into `public/documents/hs26/`. Another TA's slides are
+  published only when the maintainer asks (e.g. a TA who took over a
+  session): unchanged apart from removing lecturer photos, credited via `author` in `src/content/documents.ts`, and
+  listed in LICENSE as not MIT. Official sheets in it are not published.
+- Published slides contain no photos of lecturers: stickers of professors are
+  replaced by our own images before publishing. Originals stay in the
+  gitignored `ta_slides/`.
 - The About page discloses LLM use. Keep it accurate when that changes.
 - Do not invent mathematical content. The script is the single source of
   truth; where it is ambiguous, record the question in

@@ -21,9 +21,8 @@ import {
 import type { ChapterNumber, Concept } from '@content/course/model';
 import { conceptRelevance, topicRelevance, typeStats } from '@content/exams/analytics';
 import { ChapterChip } from '../../ui/chapter-chip/chapter-chip';
+import { ConceptGraph, type NodeState } from './concept-graph/concept-graph';
 import { RichText } from '../../ui/rich-text/rich-text';
-
-type NodeState = 'selected' | 'ancestor' | 'descendant' | 'dim' | 'normal';
 
 interface GraphNode {
   readonly id: string;
@@ -40,7 +39,7 @@ const CAP = 7;
 
 @Component({
   selector: 'app-concept-map',
-  imports: [RouterLink, ChapterChip, RichText],
+  imports: [RouterLink, ChapterChip, RichText, ConceptGraph],
   templateUrl: './concept-map.html',
   styleUrl: './concept-map.css',
 })
@@ -81,6 +80,25 @@ export class ConceptMap {
     return this.selected()?.chapter ?? this.groups[0].ch.n;
   });
 
+  /** `?view=list` shows the list instead of the graph. */
+  readonly view = input<string>();
+  protected readonly mode = linkedSignal<'graph' | 'list'>(() =>
+    this.view() === 'list' ? 'list' : 'graph',
+  );
+  protected setMode(m: 'graph' | 'list'): void {
+    this.mode.set(m);
+    void this.router.navigate([], {
+      queryParams: { view: m === 'list' ? 'list' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+  /** Stable function references for the graph's inputs. */
+  protected readonly stateFn = (id: string) => this.nodeState(id);
+  protected readonly heatFn = (c: Concept) => this.heatLevel(c);
+  /** Concepts of the current chapter, in script order (after the filter). */
+  protected readonly shownConcepts = computed(() => this.group().topics.flatMap((t) => t.shown));
+
   /** Hide concepts that no exam task type draws on. */
   protected readonly relevantOnly = signal(false);
 
@@ -115,6 +133,7 @@ export class ConceptMap {
     this.chapter.set(n);
     void this.router.navigate([], {
       queryParams: { ch: n, c: this.selectedId() ?? null },
+      queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }
@@ -206,7 +225,11 @@ export class ConceptMap {
   protected select(id: string | undefined): void {
     const ch = (id ? CONCEPT_BY_ID.get(id)?.chapter : undefined) ?? this.chapter();
     this.chapter.set(ch);
-    void this.router.navigate([], { queryParams: { c: id ?? null, ch }, replaceUrl: true });
+    void this.router.navigate([], {
+      queryParams: { c: id ?? null, ch },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     this.selectedId.set(id);
     this.query.set('');
   }
