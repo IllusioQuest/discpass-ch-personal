@@ -92,6 +92,32 @@ export class PlatformService {
   }
 
   /**
+   * Full page load of `url`, at most once per `guardMs` in this tab — used to
+   * pick up a new deploy when the running version is outdated, without ever
+   * looping. Returns false if it did not reload (off-browser, no session
+   * storage for the loop guard, or reloaded recently).
+   */
+  reloadOnceAt(url: string, guardMs = 30_000): boolean {
+    const win = this.window;
+    if (!win) {
+      return false;
+    }
+    const key = 'discpass:stale-reload';
+    try {
+      const last = Number(win.sessionStorage.getItem(key) ?? 0);
+      if (Date.now() - last < guardMs) {
+        return false;
+      }
+      win.sessionStorage.setItem(key, String(Date.now()));
+    } catch {
+      // Without session storage the loop guard cannot work: never reload.
+      return false;
+    }
+    win.location.assign(url);
+    return true;
+  }
+
+  /**
    * Adds a stylesheet to the document head once, resolving when it has loaded.
    * Used to keep KaTeX's stylesheet out of the initial payload (ADR-0007).
    */
