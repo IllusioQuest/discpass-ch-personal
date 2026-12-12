@@ -48,6 +48,12 @@ The exercise sheets are committed as `public/sheets/hs26/exercise-NN.pdf`;
 master solutions never are (`tools/exercise-sheets.spec.ts` in CI,
 `tools/check-deploy-assets.mjs` before every deploy).
 
+Zone settings, set once outside the repo (2026-12-12): "Always Use HTTPS"
+is on (HTTP gets a 301 to HTTPS; HSTS comes from `public/_headers`), and a
+single redirect rule sends `www.discpass.ch/*` with a 301 to
+`https://discpass.ch/*`, keeping path and query. The `www` AAAA record
+(`100::`, proxied) only exists so that the rule can fire.
+
 ## Consequences
 
 Running cost: 0 CHF beyond the domain. Merging a PR into `main` publishes it
