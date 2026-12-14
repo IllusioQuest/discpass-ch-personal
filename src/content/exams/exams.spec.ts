@@ -3,17 +3,10 @@ import { CONCEPT_BY_ID, SECTION_BY_ID } from '../course';
 import { chapterSummary, examTotal, EXAMS_CHRONO, typeStats } from './analytics';
 import { EXAMS } from './exams';
 import { TASK_TYPE_BY_ID, TASK_TYPES } from './task-types';
+import { hasDirectVisUrl, VIS_EXAM_URLS } from './vis-links';
 
 /** Official totals from the exam cover pages. */
 const OFFICIAL_TOTALS: Record<string, number> = {
-  HS17: 76,
-  FS18: 76,
-  HS18: 90,
-  FS19: 94,
-  HS19: 140,
-  FS20: 124,
-  HS20: 115,
-  FS21: 99,
   HS21: 104,
   FS22: 83,
   HS22: 94,
@@ -97,8 +90,18 @@ describe('analytics', () => {
     expect(total).toBeCloseTo(100, 6);
   });
 
+  it('links every exam directly on VIS, and only exams in the data', () => {
+    expect(EXAMS.filter((e) => !hasDirectVisUrl(e.id)).map((e) => e.id)).toEqual([]);
+    const ids = new Set(EXAMS.map((e) => e.id));
+    expect(Object.keys(VIS_EXAM_URLS).filter((id) => !ids.has(id))).toEqual([]);
+    for (const url of Object.values(VIS_EXAM_URLS)) {
+      expect(url).toMatch(/^https:\/\/exams\.vis\.ethz\.ch\/exams\/[a-z0-9]+\.pdf$/);
+    }
+    expect(new Set(Object.values(VIS_EXAM_URLS)).size).toBe(Object.keys(VIS_EXAM_URLS).length);
+  });
+
   it('orders exams chronologically', () => {
-    expect(EXAMS_CHRONO[0].id).toBe('HS17');
+    expect(EXAMS_CHRONO[0].id).toBe('HS21');
     expect(EXAMS_CHRONO.at(-1)?.id).toBe('FS26');
   });
 });

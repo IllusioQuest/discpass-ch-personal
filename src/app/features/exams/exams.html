@@ -2,26 +2,28 @@
   <p class="eyebrow">Exam analytics</p>
   <h1 class="page-title mt-1">What the exam actually asks</h1>
   <p class="lead mt-3">
-    Statistics by chapter and task type across all {{ exams.length }} past exams (HS17 – FS26,
-    {{ partCount }} questions and parts, {{ totalPoints }} points in total). Exams range from 76 to
-    180 points, so all comparisons use <em>percent of the exam</em>. The two most recent exams were
-    set by Prof. Hofheinz, who also teaches HS26 — their numbers are shown separately where it
-    matters.
+    Statistics by chapter and task type across all {{ exams.length }} past exams ({{ examRange }},
+    {{ partCount }} questions and parts, {{ totalPoints }} points in total). Exams range from
+    {{ minPoints }} to {{ maxPoints }} points, so all comparisons use <em>percent of the exam</em>.
+    The two most recent exams were set by Prof. Hofheinz, who also teaches HS26 — their numbers are
+    shown separately where it matters.
   </p>
   <aside class="card mt-4 text-sm text-muted" aria-label="How rankings are weighted">
     <p>
       <span class="font-semibold text-ink">Recent exams count more.</span> All rankings, averages
-      and "near-certain" picks use only the last {{ windowSize }} exams ({{ windowLabel }}, about
-      five years), and the newest {{ boostedSize }} ({{ boostedLabel }}, about three years) count
-      {{ boost }} times. Older exams still appear in the heat map, the exam list and each task
-      type's occurrence list.
+      and "near-certain" picks use the last {{ windowSize }} exams ({{ windowLabel }}, about five
+      years), and the newest {{ boostedSize }} ({{ boostedLabel }}, about three years) count
+      {{ boost }} times.
+      @if (hasOlder) {
+        Older exams still appear in the exam list and each task type's occurrence list.
+      }
     </p>
   </aside>
 </header>
 
 <section aria-labelledby="kpi-title">
   <h2 id="kpi-title" class="sr-only">Key numbers</h2>
-  <ul class="grid grid-cols-2 gap-3 md:grid-cols-4">
+  <ul class="grid grid-cols-2 gap-3">
     <li class="card">
       <p class="eyebrow">Short questions</p>
       <p class="mt-1 text-3xl font-semibold text-ink">{{ pct(modesAll.short) }}</p>
@@ -33,18 +35,6 @@
       <p class="eyebrow">Proofs</p>
       <p class="mt-1 text-3xl font-semibold text-ink">{{ pct(modesAll.prove) }}</p>
       <p class="text-sm text-muted">of points need a written proof</p>
-    </li>
-    <li class="card">
-      <p class="eyebrow">Hardest parts (★★★)</p>
-      <p class="mt-1 text-3xl font-semibold text-ink">{{ pct(stars[2].percent) }}</p>
-      <p class="text-sm text-muted">
-        of long-task points in the Hofheinz exams — ★ and ★★ carry the rest
-      </p>
-    </li>
-    <li class="card">
-      <p class="eyebrow">Staple task types</p>
-      <p class="mt-1 text-3xl font-semibold text-ink">{{ staples.length }}</p>
-      <p class="text-sm text-muted">types appear in ≥ 90% of the last {{ windowSize }} exams</p>
     </li>
   </ul>
 </section>
@@ -61,7 +51,7 @@
       <li class="card flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
           <app-chapter-chip [n]="s.type.chapter" [compact]="true" />
-          <span class="text-sm text-muted">{{ s.windowCount }}/{{ windowSize }} recent exams</span>
+          <span class="text-sm text-muted">{{ s.windowCount }}/{{ windowSize }} exams</span>
         </div>
         <a
           [routerLink]="['/tasks', s.type.id]"
@@ -292,8 +282,12 @@
   <p class="lead mb-4">
     "Share" is the recency-weighted average percentage of an exam's points spent on the type ({{
       windowLabel
-    }}, newest {{ boostedSize }} × {{ boost }}; multi-type parts are split evenly). "Recent" counts
-    the exams of {{ windowLabel }} containing it, "all" every exam since HS17.
+    }}, newest {{ boostedSize }} × {{ boost }}; multi-type parts are split evenly). "Exams" counts
+    the exams of {{ windowLabel }} containing it.
+    @if (rareCount > 0) {
+      {{ rareCount }} types that came up in only {{ rareMax }} exams or fewer are left out; you find
+      them in the <a class="link" routerLink="/tasks">task type catalogue</a>.
+    }
   </p>
   <div class="table-wrap max-h-[36rem]">
     <table class="data-table">
@@ -305,14 +299,16 @@
           <th scope="col" class="num">#</th>
           <th scope="col">Task type</th>
           <th scope="col">Chapter</th>
-          <th scope="col" class="num">Recent</th>
-          <th scope="col" class="num">All</th>
+          <th scope="col" class="num">Exams</th>
+          @if (hasOlder) {
+            <th scope="col" class="num">All</th>
+          }
           <th scope="col" class="num">Share</th>
           <th scope="col">Last seen</th>
         </tr>
       </thead>
       <tbody>
-        @for (s of stats; track s.type.id; let i = $index) {
+        @for (s of ranked; track s.type.id; let i = $index) {
           <tr>
             <td class="num text-muted">{{ i + 1 }}</td>
             <td>
@@ -331,79 +327,11 @@
                 {{ s.windowCount }}/{{ windowSize }}
               </span>
             </td>
-            <td class="num text-muted">{{ s.examCount }}/{{ exams.length }}</td>
+            @if (hasOlder) {
+              <td class="num text-muted">{{ s.examCount }}/{{ exams.length }}</td>
+            }
             <td class="num font-semibold">{{ pct(s.meanPercent, 1) }}</td>
             <td>{{ s.lastSeen }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section aria-labelledby="heat-title">
-  <h2 id="heat-title" class="section-title">Heat map: task type × exam</h2>
-  <p class="lead mb-3">Darker = more of that exam's points. Empty = not asked.</p>
-  <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filter heat map by chapter">
-    <button
-      type="button"
-      class="btn"
-      [attr.aria-pressed]="heatFilter() === 0"
-      (click)="heatFilter.set(0)"
-    >
-      All
-    </button>
-    @for (ch of chapters; track ch.n) {
-      <button
-        type="button"
-        class="btn"
-        [attr.aria-pressed]="heatFilter() === ch.n"
-        (click)="heatFilter.set(ch.n)"
-      >
-        Ch. {{ ch.n }}
-      </button>
-    }
-  </div>
-  <div class="table-wrap">
-    <table class="data-table text-xs">
-      <caption class="sr-only">
-        Percent of each exam's points per task type
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col" class="min-w-[12rem]">Task type</th>
-          @for (e of exams; track e.id) {
-            <th scope="col" class="num px-1">
-              {{ e.id }}
-            </th>
-          }
-        </tr>
-      </thead>
-      <tbody>
-        @for (s of heatRows(); track s.type.id) {
-          <tr>
-            <th scope="row" class="font-normal">
-              <a class="text-ink no-underline hover:text-brand" [routerLink]="['/tasks', s.type.id]"
-                ><app-rich-text [text]="s.type.title"
-              /></a>
-            </th>
-            @for (e of exams; track e.id) {
-              @let v = heatValue(s.type.id, e.id);
-              <td class="num p-0.5">
-                <span
-                  class="flex h-7 min-w-8 items-center justify-center rounded"
-                  [style.background]="heatColor(v)"
-                  [style.color]="heatInk(v)"
-                  [title]="e.id + ': ' + pct(v, 1)"
-                >
-                  @if (v > 0) {
-                    {{ v.toFixed(0) }}
-                  } @else {
-                    <span class="sr-only">0</span>
-                  }
-                </span>
-              </td>
-            }
           </tr>
         }
       </tbody>

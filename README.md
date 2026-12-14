@@ -2,7 +2,7 @@
 
 Exam-preparation site for **Diskrete Mathematik** at ETH Zürich, run by Dario
 Patt (TA). Built from a part-by-part classification of all past exams
-(HS17 – FS26) and the full lecture notes. Every verdict a student sees is
+(HS21 – FS26) and the full lecture notes. Every verdict a student sees is
 computed by deterministic, tested code — never by an LLM.
 
 The project is open source and contributions are welcome — see
@@ -15,7 +15,7 @@ Decisions live in [`docs/decisions/`](docs/decisions), open items in
 
 | Route | What it is |
 |---|---|
-| `/exams` | Exam analytics: points per chapter, chapter mix per exam, Maurer vs. Hofheinz, task types ranked by points, heat map, all exams |
+| `/exams` | Exam analytics: points per chapter, chapter mix per exam, Maurer vs. Hofheinz, task types ranked by points, all exams |
 | `/tasks`, `/tasks/:id` | 50 recurring task types: recipe, pitfalls, script results, every past occurrence ("HS25 T2b") → VIS; self-rating |
 | `/map` | Concept map of all 262 numbered definitions/results: a dependency graph per chapter (sections as lanes, prerequisites to the left), a list view, and exam weight |
 | `/topics`, `/topics/:id` | One page per script section: exam occurrences, concepts, slides, sheets, labs |

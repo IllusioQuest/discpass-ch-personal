@@ -1,6 +1,6 @@
 /**
  * The recurring task types of the Diskrete Mathematik exams, derived from a
- * manual classification of every exam part HS17–FS26 (see `exams.ts`).
+ * manual classification of every exam part HS21–FS26 (see `exams.ts`).
  *
  * Recipes and pitfalls are original teaching text (no exam wording). Math is
  * `$…$`-delimited and uses the script's notation.
@@ -739,7 +739,7 @@ export const TASK_TYPES: readonly TaskType[] = [
     sections: ['6.5.5'],
     concepts: ['def-6.28', 'def-6.29', 'def-6.30', 'lem-6.5', 'thm-6.6', 'lem-6.3'],
     summary:
-      'Prove unsatisfiability, a consequence $M \\models G$, or validity using the resolution calculus. 5–12 points almost every exam.',
+      'Prove unsatisfiability, a consequence $M \\models G$, or validity using the resolution calculus. Comes up in most exams, typically for 5–14 points.',
     recipe: [
       'Reduce the goal to unsatisfiability (Lemma 6.3): for $M \\models G$ use $M \\cup \\{\\neg G\\}$; for validity of $F$ use $\\{\\neg F\\}$.',
       'Convert each formula to CNF and write down the clause set $\\mathcal{K}$ — number the clauses.',
@@ -908,20 +908,6 @@ export const TASK_TYPES: readonly TaskType[] = [
     ],
     pitfalls: ['Prove the equivalences by truth table, not by example.'],
     lab: 'logic',
-  },
-  {
-    id: 'diagonalization',
-    title: 'Diagonalization (logic view)',
-    chapter: 6,
-    sections: ['6.6.9', '3.7.4'],
-    concepts: ['thm-6.12', 'thm-3.23', 'cor-6.13'],
-    summary: 'Apply the diagonal tautology (Theorem 6.12) to prove non-existence results.',
-    recipe: [
-      'Identify the universe and the binary predicate $P(y, x)$ ("$y$ is in the $x$-th set", "bit $y$ of sequence $x$").',
-      'Assume an $x$ with $P(y, x) \\leftrightarrow \\neg P(y, y)$ for all $y$; instantiate $y := x$ to get a contradiction.',
-    ],
-    pitfalls: ['Make sure the diagonal object is a legal member of the enumerated set.'],
-    lab: 'countability',
   },
 ];
 

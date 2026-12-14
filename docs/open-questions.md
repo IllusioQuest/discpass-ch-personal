@@ -5,9 +5,9 @@ relevant doc).
 
 ## Exam-prep release (2026-12-11) — needs the maintainer
 
-A. **VIS deep links.** Per-exam URLs on exams.vis.ethz.ch need an ETH login to
-   look up. Paste them into `src/content/exams/vis-links.ts`; until then all
-   links open the Diskrete Mathematik category page.
+A. **VIS deep links.** Done 2026-12-14: every exam links directly to its
+   PDF in `src/content/exams/vis-links.ts`; a test requires a link for each
+   new exam.
 B. **Review the exam classification** (`src/content/exams/exams.ts`) and the
    task-type recipes. Point totals are machine-checked; task types and gists
    are judgement calls.

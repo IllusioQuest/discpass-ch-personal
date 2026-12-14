@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CHAPTER_BY_N, CHAPTERS } from '@content/course';
+import { CHAPTER_BY_N } from '@content/course';
 import type { ChapterNumber } from '@content/course/model';
 import {
   BOOST,
@@ -12,8 +12,6 @@ import {
   examTotal,
   EXAMS_CHRONO,
   meanModeShares,
-  starShares,
-  typePercentByExam,
   typeStats,
   WINDOW_LABEL,
   WINDOW_SIZE,
@@ -52,17 +50,19 @@ export class Exams {
   protected readonly boostedSize = BOOSTED_SIZE;
   protected readonly boostedLabel = BOOSTED_LABEL;
   protected readonly boost = BOOST;
-  protected readonly chapters = CHAPTERS;
   protected readonly stackOrder = STACK_ORDER;
   protected readonly chapterByN = CHAPTER_BY_N;
   protected readonly summary = chapterSummary();
   protected readonly stats = typeStats();
-  protected readonly heat = typePercentByExam();
   protected readonly maxSummary = Math.max(...this.summary.map((s) => s.max));
   protected readonly modesAll = meanModeShares(EXAMS_CHRONO);
   protected readonly modesCurrent = meanModeShares(CURRENT_ERA);
-  protected readonly stars = starShares(CURRENT_ERA);
   protected readonly totalPoints = EXAMS_CHRONO.reduce((s, e) => s + examTotal(e), 0);
+  protected readonly minPoints = Math.min(...EXAMS_CHRONO.map(examTotal));
+  protected readonly maxPoints = Math.max(...EXAMS_CHRONO.map(examTotal));
+  protected readonly examRange = `${EXAMS_CHRONO[0].id} – ${EXAMS_CHRONO.at(-1)?.id}`;
+  /** Whether some exams lie outside the ranking window (none at the moment). */
+  protected readonly hasOlder = EXAMS_CHRONO.length > WINDOW_SIZE;
   protected readonly partCount = EXAMS_CHRONO.reduce(
     (s, e) =>
       s +
@@ -74,6 +74,11 @@ export class Exams {
   );
   protected readonly format = formatIsoDate;
   protected readonly total = examTotal;
+
+  /** The ranked table leaves out types that came up in at most this many exams. */
+  protected readonly rareMax = 2;
+  protected readonly ranked = this.stats.filter((s) => s.windowCount > this.rareMax);
+  protected readonly rareCount = this.stats.length - this.ranked.length;
 
   /** Task types that appear in (almost) every exam. */
   protected readonly staples = this.stats.filter((s) => s.presence >= 0.9);
@@ -102,29 +107,6 @@ export class Exams {
 
   protected readonly selected = signal<Exam>(EXAMS_CHRONO[EXAMS_CHRONO.length - 2]);
   protected readonly selectedShares = computed(() => chapterShares(this.selected()));
-
-  protected readonly heatFilter = signal<ChapterNumber | 0>(0);
-  protected readonly heatRows = computed(() => {
-    const filter = this.heatFilter();
-    return [...this.stats]
-      .filter((s) => filter === 0 || s.type.chapter === filter)
-      .sort((a, b) => a.type.chapter - b.type.chapter || b.meanPercent - a.meanPercent);
-  });
-
-  protected heatValue(type: string, exam: string): number {
-    return this.heat.get(type)?.get(exam) ?? 0;
-  }
-
-  /** 8-step sequential ramp; 0 stays on the surface. */
-  protected heatColor(value: number): string {
-    if (value <= 0) return 'transparent';
-    const step = Math.min(7, 1 + Math.floor(value / 2.5));
-    return `var(--seq-${step})`;
-  }
-
-  protected heatInk(value: number): string {
-    return value >= 10 ? 'var(--paper)' : 'var(--ink)';
-  }
 
   protected pct(value: number, digits = 0): string {
     return `${value.toFixed(digits)}%`;

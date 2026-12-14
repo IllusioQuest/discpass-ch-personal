@@ -23,7 +23,7 @@ export function examTotal(exam: Exam): number {
   return exam.tasks.reduce((sum, task) => sum + task.points, 0);
 }
 
-/** Exams in chronological order (HS17 … FS26). */
+/** Exams in chronological order (HS21 … FS26). */
 export const EXAMS_CHRONO: readonly Exam[] = [...EXAMS].sort((a, b) =>
   a.date.localeCompare(b.date),
 );
@@ -31,8 +31,9 @@ export const EXAMS_CHRONO: readonly Exam[] = [...EXAMS].sort((a, b) =>
 /**
  * Recency weighting for all rankings and averages: only the exams of the last
  * five years count (the last 10 exams), and those of the last three years
- * (the last 6 exams) count 2.5 times. Older exams still appear in the
- * occurrence lists and the heat map, but do not move the rankings.
+ * (the last 6 exams) count 2.5 times. Exams that drop out of the window as
+ * new ones are added stay in the occurrence lists but do not move the
+ * rankings.
  */
 export const WINDOW_SIZE = 10;
 export const BOOSTED_SIZE = 6;
@@ -238,39 +239,6 @@ export function meanModeShares(exams: readonly Exam[]): ModeShares {
     compute: mean(all.map((m) => m.compute)),
     construct: mean(all.map((m) => m.construct)),
   };
-}
-
-/** Percent of points per difficulty level, over the exams that mark stars. */
-export function starShares(exams: readonly Exam[]): readonly { stars: number; percent: number }[] {
-  const sums = new Map<number, number>();
-  let total = 0;
-  for (const exam of exams) {
-    for (const task of exam.tasks) {
-      for (const part of task.parts) {
-        if (part.mode === 'short') continue;
-        sums.set(part.stars, (sums.get(part.stars) ?? 0) + part.points);
-        total += part.points;
-      }
-    }
-  }
-  return [1, 2, 3].map((stars) => ({
-    stars,
-    percent: total === 0 ? 0 : (100 * (sums.get(stars) ?? 0)) / total,
-  }));
-}
-
-/** Percent of an exam's points per task type (for the heat map). */
-export function typePercentByExam(): ReadonlyMap<string, ReadonlyMap<string, number>> {
-  const result = new Map<string, Map<string, number>>();
-  const totals = new Map(EXAMS_CHRONO.map((e) => [e.id, examTotal(e)]));
-  for (const [type, occ] of OCCURRENCES) {
-    const row = new Map<string, number>();
-    for (const o of occ) {
-      row.set(o.exam, (row.get(o.exam) ?? 0) + (100 * o.points) / (totals.get(o.exam) ?? 1));
-    }
-    result.set(type, row);
-  }
-  return result;
 }
 
 /** Occurrences of all task types that draw on a given topic (e.g. `3.5`). */

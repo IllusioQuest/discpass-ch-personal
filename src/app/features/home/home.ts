@@ -26,7 +26,7 @@ export class Home {
   protected readonly advice = STUDY_ADVICE[0];
   /** The numbers at a glance, as cardinalities. */
   protected readonly glance = [
-    { set: 'E', n: EXAMS_CHRONO.length, label: 'exams analysed' },
+    { set: 'E', n: EXAMS_CHRONO.length, label: 'exams' },
     { set: 'T', n: TASK_TYPES.length, label: 'task types' },
     { set: 'C', n: CONCEPTS.length, label: 'concepts mapped' },
     { set: 'D', n: DRILLS.length, label: 'drills' },
@@ -54,7 +54,7 @@ export class Home {
         path: '/exams',
         icon: '📊',
         title: 'Exam analytics',
-        text: 'Points per chapter, the Maurer → Hofheinz shift, a task-type heat map over all 18 exams.',
+        text: `Points per chapter and task type, the Maurer → Hofheinz shift, all ${EXAMS_CHRONO.length} exams at a glance.`,
       },
       {
         path: '/tasks',
