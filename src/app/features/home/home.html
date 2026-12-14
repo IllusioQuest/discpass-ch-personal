@@ -38,83 +38,65 @@
   }
 </ul>
 
-<section aria-labelledby="notes-title" class="notes">
-  <div class="flex flex-wrap items-baseline justify-between gap-2">
-    <h2 id="notes-title" class="section-title">Personal notes</h2>
-    <p class="text-sm text-muted">Written by Dario, your TA — not generated</p>
-  </div>
-  @if (notes.length === 0) {
-    <div class="card notes-empty">
-      <p class="text-ink">Nothing here yet.</p>
-      <p class="mt-1 text-sm text-muted">
-        Experiences, tips and tricks from the exercise sessions will appear here during the
-        semester.
-      </p>
+@if (showNote) {
+  <section aria-labelledby="note-title">
+    <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-2">
+      <h2 id="note-title" class="section-title">{{ note.title }}</h2>
+      <p class="text-sm text-muted">Written by Dario, your TA — not generated</p>
     </div>
-  } @else {
-    <ul class="flex flex-col gap-3">
-      @for (n of notes; track n.id) {
-        <li>
-          <article
-            class="card notes-card"
-            [id]="'note-' + n.id"
-            [attr.aria-labelledby]="'note-title-' + n.id"
-          >
-            <header class="flex flex-wrap items-baseline justify-between gap-x-3">
-              <h3 [id]="'note-title-' + n.id" class="font-semibold text-ink">{{ n.title }}</h3>
-              <time class="text-sm text-muted" [attr.datetime]="n.date">{{
-                formatDate(n.date)
-              }}</time>
-            </header>
-            @for (p of n.body; track $index) {
-              <p class="mt-2 leading-relaxed"><app-rich-text [text]="p" /></p>
-            }
-          </article>
-        </li>
+    <article class="card letter" aria-labelledby="note-title">
+      @for (p of note.intro; track $index) {
+        <p><app-rich-text [text]="p" /></p>
       }
-    </ul>
-  }
-</section>
+      @if (note.tips.length) {
+        <h3 class="letter-tips-title">{{ note.tipsTitle }}</h3>
+        <ol class="letter-tips" [class.single]="note.tips.length === 1">
+          @for (t of note.tips; track $index) {
+            <li><app-rich-text [text]="t" /></li>
+          }
+        </ol>
+      }
+      @for (p of note.closing; track $index) {
+        <p><app-rich-text [text]="p" /></p>
+      }
+      <p class="letter-signature">— {{ note.signature }}</p>
+      @if (note.updated) {
+        <p class="text-sm text-muted">
+          Last updated <time [attr.datetime]="note.updated">{{ formatDate(note.updated) }}</time>
+        </p>
+      }
+    </article>
+  </section>
+}
 
-<section aria-labelledby="plan-title">
-  <h2 id="plan-title" class="section-title">A study plan for the exam phase</h2>
-  <ol class="grid gap-3 md:grid-cols-2">
-    <li class="card">
-      <p class="eyebrow">Step 1 · one evening</p>
-      <p class="mt-1 font-semibold text-ink">Learn the shape of the exam</p>
-      <p class="mt-1 text-sm text-muted">
-        Four tasks — sets/relations, number theory, algebra, logic — each opening with short
-        questions (≈ {{ shortShare.toFixed(0) }}% of points), then proofs marked ★ to ★★★.
-        <a class="link" routerLink="/exams">Exam analytics</a>
+<section aria-labelledby="reach-out-title">
+  <h2 id="reach-out-title" class="section-title">In case you want to reach out</h2>
+  <div class="card reach-out">
+    <div>
+      <p class="reach-out-claim">
+        <app-rich-text
+          text="For every question $q$ there exists a chat in which $q$ gets answered."
+        />
       </p>
-    </li>
-    <li class="card">
-      <p class="eyebrow">Step 2 · first week</p>
-      <p class="mt-1 font-semibold text-ink">Rate yourself on every task type</p>
-      <p class="mt-1 text-sm text-muted">
-        Go through the list, read each recipe, mark what you can't do yet. Fill gaps with the
-        <a class="link" routerLink="/map">concept map</a> and the
-        <a class="link" routerLink="/topics">topic pages</a>.
-        <a class="link" routerLink="/tasks">Task types</a>
+      <p class="mt-1 text-muted">
+        <em>Constructive proof:</em> the WhatsApp group of my exercise session. ∎
       </p>
-    </li>
-    <li class="card">
-      <p class="eyebrow">Step 3 · daily</p>
-      <p class="mt-1 font-semibold text-ink">Drill the short questions</p>
-      <p class="mt-1 text-sm text-muted">
-        10 minutes a day on remainders, Hasse diagrams, generators, CNFs, free symbols … until they
-        are automatic. <a class="link" routerLink="/practice">Practice</a>
-      </p>
-    </li>
-    <li class="card">
-      <p class="eyebrow">Step 4 · last weeks</p>
-      <p class="mt-1 font-semibold text-ink">Write full exams under time pressure</p>
-      <p class="mt-1 text-sm text-muted">
-        Start with HS25 and FS26 (current lecturer), then go back. Check proofs against the
-        community solutions on VIS and discuss them with your TA.
-      </p>
-    </li>
-  </ol>
+      <a
+        class="btn btn-primary mt-4 px-5 py-2.5"
+        [href]="whatsapp.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Join the WhatsApp group<span class="sr-only"> (opens WhatsApp)</span></a
+      >
+    </div>
+    <img
+      class="reach-out-qr"
+      [ngSrc]="whatsapp.qr"
+      width="148"
+      height="148"
+      alt="QR code that opens the invitation to the WhatsApp group"
+    />
+  </div>
 </section>
 
 @if (rated().total > 0) {

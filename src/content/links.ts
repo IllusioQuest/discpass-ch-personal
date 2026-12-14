@@ -26,7 +26,7 @@ export interface LinkGroup {
 
 /** The maintainer's advice, in the maintainer's own words. Paragraphs. */
 export const STUDY_ADVICE: readonly string[] = [
-  'The official script is a great starting place. Solving lots of past exams is the key — always with a focus on understanding what you do and why you do it.',
+  'The official script is a great starting place. Solving lots of past exams is key — always with a focus on understanding what you do and why you do it.',
   "Diego's website has some cool exercises. The YouTube videos and the Algebra I script below are things I used myself, but they are overkill for just Discrete Mathematics.",
 ];
 
@@ -102,6 +102,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
         by: '3Blue1Brown',
         description: 'A visual introduction to what groups are and why abstraction pays off.',
         tags: ['video'],
+        recommended: true,
       },
     ],
   },
@@ -134,6 +135,7 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
         description:
           'An AI-assisted transcription of an Algebra I lecture, as LaTeX source and PDF.',
         tags: ['script', 'GitHub'],
+        recommended: true,
       },
     ],
   },
@@ -143,3 +145,13 @@ export const LINK_GROUPS: readonly LinkGroup[] = [
 export function linkHost(url: string): string {
   return new URL(url).hostname.replace(/^www\./, '');
 }
+
+/**
+ * The WhatsApp group of the maintainer's exercise session (also on every
+ * slide deck), with a QR code. Regenerate the code after changing the link:
+ *   qrencode -t SVG --inline --svg-path -l M -m 2 -o public/whatsapp-group-qr.svg '<url>'
+ */
+export const WHATSAPP_GROUP = {
+  url: 'https://chat.whatsapp.com/BM8L1DMbS797Q0ws2N16ng',
+  qr: 'whatsapp-group-qr.svg',
+} as const;

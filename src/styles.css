@@ -385,14 +385,75 @@
   }
 }
 
-/* Personal notes on the landing page: hand-written, set apart by a brand rule. */
-.notes-card,
-.notes-empty {
+/* The TA's personal note on the landing page: a letter, set apart by a brand rule. */
+.letter {
   border-left: 3px solid var(--brand);
+  font-family: var(--font-serif);
+  font-size: 1.06rem;
+  line-height: 1.65;
+  color: var(--ink);
 }
-.notes-empty {
-  border-style: dashed;
-  border-left-style: solid;
+.letter > * {
+  max-width: 68ch;
+}
+.letter > * + * {
+  margin-top: 0.85rem;
+}
+.letter-tips-title {
+  margin-top: 1.4rem;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.letter-tips {
+  margin-top: 0.5rem;
+  padding-left: 1.4rem;
+  list-style: decimal;
+}
+.letter-tips.single {
+  padding-left: 0;
+  list-style: none;
+}
+.letter-tips > li + li {
+  margin-top: 0.45rem;
+}
+.letter-tips > li::marker {
+  color: var(--brand);
+  font-weight: 600;
+}
+.letter-signature {
+  margin-top: 1.2rem;
+  font-style: italic;
+  font-size: 1.15rem;
+}
+
+/* "In case you want to reach out": text and button, QR code beside it.
+   On phones the button is enough (you cannot scan your own screen). */
+.reach-out {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.reach-out-claim {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+.reach-out-qr {
+  flex: none;
+  padding: 0.5rem;
+  background: #fff;
+  border-radius: 0.5rem;
+  border: 1px solid var(--line);
+}
+@media (max-width: 39.99rem) {
+  .reach-out-qr {
+    display: none;
+  }
 }
 
 /* Materials: link collection */

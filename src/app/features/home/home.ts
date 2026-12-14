@@ -1,12 +1,13 @@
+import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CONCEPTS } from '@content/course';
 import { DRILLS } from '@content/drills';
-import { EXAMS_CHRONO, meanModeShares, typeStats, WINDOW_SIZE } from '@content/exams/analytics';
+import { EXAMS_CHRONO, typeStats, WINDOW_SIZE } from '@content/exams/analytics';
 import { TASK_TYPES } from '@content/exams/task-types';
 import { LABS } from '@content/labs';
-import { STUDY_ADVICE } from '@content/links';
-import { PERSONAL_NOTES } from '@content/personal-notes';
+import { STUDY_ADVICE, WHATSAPP_GROUP } from '@content/links';
+import { hasPersonalNote, PERSONAL_NOTE } from '@content/personal-note';
 import { Confidence } from '../../services/confidence';
 import { ChapterChip } from '../../ui/chapter-chip/chapter-chip';
 import { formatIsoDate } from '../../ui/format';
@@ -15,7 +16,7 @@ import { RichText } from '../../ui/rich-text/rich-text';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, ChapterChip, RichText, MemeBreak],
+  imports: [RouterLink, NgOptimizedImage, ChapterChip, RichText, MemeBreak],
   templateUrl: './home.html',
 })
 export class Home {
@@ -31,9 +32,10 @@ export class Home {
     { set: 'D', n: DRILLS.length, label: 'drills' },
     { set: 'L', n: LABS.length, label: 'labs' },
   ];
-  protected readonly shortShare = meanModeShares(EXAMS_CHRONO).short;
   protected readonly top = typeStats().slice(0, 8);
-  protected readonly notes = PERSONAL_NOTES;
+  protected readonly note = PERSONAL_NOTE;
+  protected readonly showNote = hasPersonalNote();
+  protected readonly whatsapp = WHATSAPP_GROUP;
   protected readonly windowSize = WINDOW_SIZE;
   protected readonly formatDate = formatIsoDate;
 
