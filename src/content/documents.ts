@@ -206,6 +206,27 @@ export const COURSE_DOCUMENTS: readonly CourseDocument[] = [
     covers: ['6.5', '6.6'],
     author: 'Diego Strebel',
   },
+  {
+    id: 'week13-slides',
+    title: 'Session 13 — Logical calculi & resolution',
+    week: 13,
+    sessionDate: '2026-12-14',
+    kind: 'slides',
+    file: `${DOCUMENT_ROOT}2026-12-14_week13_logical-calculi.pdf`,
+    summary:
+      'Christmas special. Derivation rules, soundness and completeness, the resolution calculus, the barber of Zurich; then exam preparation.',
+    covers: ['6.4', '6.5', '6.6'],
+  },
+  {
+    id: 'week13-exam-tips',
+    title: 'Exam tips',
+    week: 13,
+    sessionDate: '2026-12-14',
+    kind: 'slides',
+    file: `${DOCUMENT_ROOT}2026-12-14_week13_exam-tips.pdf`,
+    summary:
+      'The exam part of session 13 on its own: how to practise, studying smart, the cheat sheet and an exam-day checklist.',
+  },
 ];
 
 /** Human-readable label for a document kind. */

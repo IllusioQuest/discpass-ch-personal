@@ -55,6 +55,13 @@
             <li><app-rich-text [text]="t" /></li>
           }
         </ol>
+        @if (note.tipsLink && tipsFile) {
+          <p>
+            <a class="link" [href]="tipsFile" target="_blank" rel="noopener"
+              >{{ note.tipsLink.text }}<span class="sr-only"> (opens in a new tab)</span></a
+            >
+          </p>
+        }
       }
       @for (p of note.closing; track $index) {
         <p><app-rich-text [text]="p" /></p>

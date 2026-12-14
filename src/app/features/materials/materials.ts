@@ -51,5 +51,6 @@ const WEEK_SYMBOL: Record<number, string> = {
   9: 'ℤ*ₘ',
   10: 'GF(q)',
   11: '⊢',
+  13: '∅',
   12: '∀x∃y',
 };

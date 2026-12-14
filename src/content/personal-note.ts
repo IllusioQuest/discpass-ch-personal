@@ -17,6 +17,8 @@ export interface PersonalNote {
   readonly tipsTitle: string;
   /** Tips and tricks for the exam, shown as a numbered list. */
   readonly tips: readonly string[];
+  /** Optional link under the tips to a document, by its id in `documents.ts`. */
+  readonly tipsLink?: { readonly text: string; readonly document: string };
   /** Closing paragraphs: good luck, find your own rhythm, … */
   readonly closing: readonly string[];
   /** Shown as "— Dario". */
@@ -34,6 +36,7 @@ export const PERSONAL_NOTE: PersonalNote = {
   ],
   tipsTitle: 'My tips for the exam',
   tips: ['You can find all of them in my week 13 slide deck!'],
+  tipsLink: { text: 'Exam tips (PDF)', document: 'week13-exam-tips' },
   closing: ['I wish you the best of luck in the exam, I truly believe in you!'],
   signature: 'Dario:)',
 };

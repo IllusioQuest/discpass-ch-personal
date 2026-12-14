@@ -6,6 +6,7 @@ import { DRILLS } from '@content/drills';
 import { EXAMS_CHRONO, typeStats, WINDOW_SIZE } from '@content/exams/analytics';
 import { TASK_TYPES } from '@content/exams/task-types';
 import { LABS } from '@content/labs';
+import { COURSE_DOCUMENTS } from '@content/documents';
 import { STUDY_ADVICE, WHATSAPP_GROUP } from '@content/links';
 import { hasPersonalNote, PERSONAL_NOTE } from '@content/personal-note';
 import { Confidence } from '../../services/confidence';
@@ -36,6 +37,10 @@ export class Home {
   protected readonly note = PERSONAL_NOTE;
   protected readonly showNote = hasPersonalNote();
   protected readonly whatsapp = WHATSAPP_GROUP;
+  /** File behind the link under the tips, if any. */
+  protected readonly tipsFile = COURSE_DOCUMENTS.find(
+    (d) => d.id === PERSONAL_NOTE.tipsLink?.document,
+  )?.file;
   protected readonly windowSize = WINDOW_SIZE;
   protected readonly formatDate = formatIsoDate;
 
