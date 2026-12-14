@@ -68,4 +68,54 @@ export const MEMES: readonly Meme[] = [
     expectation: '"$\\rho$ is symmetric and transitive, so it is reflexive."',
     reality: 'The empty relation on $\\{1\\}$, quietly sitting there.',
   },
+  {
+    kind: 'nope-yes',
+    nope: '$A \\to B \\equiv B \\to A$',
+    yes: '$A \\to B \\equiv \\neg B \\to \\neg A$',
+  },
+  {
+    kind: 'nope-yes',
+    nope: 'Resolving $\\{A, B\\}$ and $\\{\\neg A, \\neg B\\}$ to $\\emptyset$ in one step',
+    yes: 'One literal per step: $\\{B, \\neg B\\}$, which helps nobody',
+  },
+  {
+    kind: 'nope-yes',
+    nope: 'Drawing a Hasse diagram with every pair of the relation',
+    yes: 'Only the covering pairs: no loops, no transitive shortcuts',
+  },
+  {
+    kind: 'nope-yes',
+    nope: '"$\\mathbb{Z}_{12}^*$ is cyclic, obviously"',
+    yes: '$\\mathbb{Z}_{12}^* = \\{1, 5, 7, 11\\}$ and every element has order at most $2$',
+  },
+  {
+    kind: 'brain',
+    steps: [
+      '$x^2 + 1$ has no real root',
+      'So $x^2 + 1$ is irreducible over $\\mathbb{R}$',
+      'In $\\mathrm{GF}(2)[x]$: $x^2 + 1 = (x + 1)^2$',
+      'Always check the field first',
+    ],
+  },
+  {
+    kind: 'nobody',
+    who: 'Fermat',
+    says: '$a^{p-1} \\equiv_p 1$ whenever $p \\nmid a$, just saying',
+  },
+  {
+    kind: 'nobody',
+    who: 'The empty set',
+    says: '$\\emptyset \\subseteq A$ for every set $A$. You are welcome.',
+  },
+  {
+    kind: 'versus',
+    expectation: 'Solve $x^2 \\equiv_8 1$. Surely only $x \\equiv_8 \\pm 1$.',
+    reality: '$1, 3, 5, 7$. All of them.',
+  },
+  {
+    kind: 'versus',
+    expectation:
+      '$\\forall x\\, \\exists y\; P(x, y)$ and $\\exists y\\, \\forall x\; P(x, y)$ mean the same.',
+    reality: 'Everyone has a mother $\\neq$ someone is everyone’s mother.',
+  },
 ];
