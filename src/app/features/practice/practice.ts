@@ -5,6 +5,7 @@ import { TASK_TYPE_BY_ID } from '@content/exams/task-types';
 import { DRILLS, makeExercise, type Exercise, type Feedback } from '@kernel/drills';
 import { TASK_GENERATORS } from '@kernel/tasks';
 import { Celebration } from '../../services/celebration';
+import { NOTIZEN_HOME } from '../../services/notizen-sync';
 import { PracticeProgress } from '../../services/practice-progress';
 import { ChapterChip } from '../../ui/chapter-chip/chapter-chip';
 import { MathTex } from '../../ui/math/math';
@@ -59,6 +60,7 @@ export class Practice {
   private readonly celebration = inject(Celebration);
   protected readonly progress = inject(PracticeProgress);
   protected readonly tileClass = tileClass;
+  protected readonly notizenHome = NOTIZEN_HOME;
   protected readonly drills = DRILLS;
   protected readonly generators = TASK_GENERATORS;
   protected readonly chapters = CHAPTERS;

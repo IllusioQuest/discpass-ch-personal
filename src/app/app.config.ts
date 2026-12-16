@@ -1,3 +1,4 @@
+import { provideHttpClient, withFetch } from '@angular/common/http';
 import { ApplicationConfig, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
 import {
   provideRouter,
@@ -16,6 +17,8 @@ import { isStaleChunkError } from './services/stale-chunk';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Progress sync with the Notizen backend when served from there.
+    provideHttpClient(withFetch()),
     provideRouter(
       routes,
       withComponentInputBinding(),

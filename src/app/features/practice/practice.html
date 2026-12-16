@@ -196,6 +196,27 @@
     Question #{{ ex.seed }} — share the URL to give someone the same question.
   </p>
 } @else {
+  @switch (progress.syncState()) {
+    @case ('synced') {
+      <p class="mb-6 text-sm text-muted">
+        <span aria-hidden="true">☁︎</span> Your progress is saved to your Notizen account and shared
+        across your devices.
+      </p>
+    }
+    @case ('offline') {
+      <p class="mb-6 text-sm text-muted">
+        Offline: new answers are kept on this device and synced when you are back online.
+      </p>
+    }
+    @case ('signed-out') {
+      <p class="mb-6 rounded-lg border border-line bg-raised px-4 py-3 text-sm">
+        Your progress is only saved on this device.
+        <a class="link" [href]="notizenHome">Sign in to Notizen</a> to sync it across your devices;
+        answers given until then are uploaded afterwards.
+      </p>
+    }
+  }
+
   <section class="mb-10" aria-labelledby="tasks-title">
     <h2 id="tasks-title" class="section-title">Exam-style tasks</h2>
     <p class="mt-1 mb-4 max-w-prose text-sm text-muted">
