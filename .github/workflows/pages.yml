@@ -1,0 +1,54 @@
+# Personal copy: builds the site and publishes it on GitHub Pages at
+# https://illusioquest.github.io/discpass-ch-personal/ on every push to main.
+# One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # The site lives under /<repo>/ on Pages, not at the domain root.
+      - name: Build
+        run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+
+      # Pages has no SPA rewrites: serve the app for unknown paths too,
+      # so reloading e.g. /practice works.
+      - name: SPA fallback
+        run: cp dist/discpass-ch/browser/index.html dist/discpass-ch/browser/404.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/discpass-ch/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
