@@ -1,4 +1,16 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CHAPTERS } from '@content/course';
 import { TASK_TYPE_BY_ID } from '@content/exams/task-types';
@@ -58,6 +70,11 @@ export class Practice {
 
   private readonly router = inject(Router);
   private readonly celebration = inject(Celebration);
+  private readonly injector = inject(Injector);
+  private readonly answerInput = viewChild<ElementRef<HTMLInputElement>>('answerInput');
+  private readonly nextButton = viewChild<ElementRef<HTMLButtonElement>>('nextButton');
+  /** Set by "Next question": the new question's input gets the focus once it is shown. */
+  private focusOnLoad = false;
   protected readonly progress = inject(PracticeProgress);
   protected readonly tileClass = tileClass;
   protected readonly notizenHome = NOTIZEN_HOME;
@@ -107,6 +124,24 @@ export class Practice {
     this.pairSel.set(new Set());
     this.feedback.set(undefined);
     this.showSolution.set(false);
+    if (this.focusOnLoad) {
+      this.focusOnLoad = false;
+      this.focusAfterRender('answer');
+    }
+  }
+
+  /**
+   * Keeps typing flowing: after a check the cursor is back in the answer
+   * field, or on "Next question" once the field is locked.
+   */
+  private focusAfterRender(target: 'answer' | 'next'): void {
+    afterNextRender(
+      () => {
+        const el = target === 'answer' ? this.answerInput() : this.nextButton();
+        el?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected open(id: string): void {
@@ -116,6 +151,7 @@ export class Practice {
   protected next(): void {
     const ex = this.current();
     if (!ex) return;
+    this.focusOnLoad = true;
     void this.router.navigate([], { queryParams: { drill: ex.drill, seed: nextSeed(ex.seed) } });
   }
 
@@ -168,6 +204,7 @@ export class Practice {
       }
     }
     if (fb.correct) this.showSolution.set(true);
+    this.focusAfterRender(fb.correct ? 'next' : 'answer');
   }
 
   protected reveal(): void {
@@ -180,6 +217,7 @@ export class Practice {
       this.feedback.set({ correct: false, message: `Answer: ${ex.answer}` });
     }
     this.showSolution.set(true);
+    this.focusAfterRender('next');
   }
 
   protected openTask(id: string): void {

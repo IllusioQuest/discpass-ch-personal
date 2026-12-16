@@ -126,6 +126,7 @@
             <label class="flex flex-col gap-1 text-sm text-muted">
               Your answer <span class="text-xs">({{ ex.hint }})</span>
               <input
+                #answerInput
                 class="field mono text-base text-ink"
                 [value]="answer()"
                 (input)="answer.set($any($event.target).value)"
@@ -158,7 +159,9 @@
           <button type="submit" class="btn btn-primary">Check</button>
           <button type="button" class="btn" (click)="reveal()">Show solution</button>
         } @else {
-          <button type="button" class="btn btn-primary" (click)="next()">Next question →</button>
+          <button #nextButton type="button" class="btn btn-primary" (click)="next()">
+            Next question →
+          </button>
         }
       </div>
     </form>
