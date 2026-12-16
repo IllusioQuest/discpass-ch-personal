@@ -180,6 +180,38 @@
     padding: 1rem 1.25rem;
   }
 
+  /*
+   * Practice tiles tinted by the share of correct answers: --p = 0 is red,
+   * --p = 1 is green. Light tints keep ink and brand text at AA contrast.
+   */
+  .tile-scored {
+    --tile-hue: calc(25 + var(--p, 0) * 120);
+    position: relative;
+    padding-right: 4.75rem;
+    background: oklch(95% 0.05 var(--tile-hue));
+    border-color: oklch(78% 0.11 var(--tile-hue));
+  }
+
+  /* Not practised for a week: pale blue, whatever the score. */
+  .tile-stale {
+    position: relative;
+    padding-right: 4.75rem;
+    background: oklch(95.5% 0.025 240);
+    border-color: oklch(84% 0.05 240);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .tile-scored {
+      background: oklch(27% 0.05 var(--tile-hue));
+      border-color: oklch(45% 0.09 var(--tile-hue));
+    }
+
+    .tile-stale {
+      background: oklch(26% 0.03 240);
+      border-color: oklch(40% 0.05 240);
+    }
+  }
+
   .eyebrow {
     font-size: 0.75rem;
     font-weight: 600;

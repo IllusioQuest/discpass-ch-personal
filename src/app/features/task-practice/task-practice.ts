@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TASK_TYPE_BY_ID } from '@content/exams/task-types';
 import { isLevel, levelsOf, makeTask, TASK_GENERATOR_BY_ID, type Level } from '@kernel/tasks';
 import { Celebration } from '../../services/celebration';
+import { PracticeProgress } from '../../services/practice-progress';
 import { ChapterChip } from '../../ui/chapter-chip/chapter-chip';
 import { RichText } from '../../ui/rich-text/rich-text';
 import { TaskBlocks } from '../../ui/task-blocks/task-blocks';
@@ -61,14 +62,32 @@ export class TaskPractice {
   private readonly router = inject(Router);
   private readonly celebration = inject(Celebration);
 
+  private readonly progress = inject(PracticeProgress);
+
   /** Self-report only: the site never grades free-form solutions. */
   protected solved(): void {
+    this.report(true);
     const level = this.activeLevelInfo()?.label;
     this.celebration.celebrate(
       'correct',
       level === 'Impossible'
         ? 'You beat Impossible. Respect. 🏆'
         : 'Nice work. On to the next one!',
+    );
+  }
+
+  /** Records the student's own verdict on this exact task (once per task). */
+  protected notYet(): void {
+    this.report(false);
+  }
+
+  private report(solved: boolean): void {
+    this.reported.set(solved ? 'solved' : 'not-yet');
+    void this.progress.record(
+      'task',
+      this.id(),
+      `seed:${this.activeSeed()}:${this.activeLevel()}`,
+      solved,
     );
   }
 
@@ -100,6 +119,12 @@ export class TaskPractice {
         ?.taskTypes.map((t) => TASK_TYPE_BY_ID.get(t))
         .filter((t) => t !== undefined) ?? [],
   );
+
+  /** The student's own report for the current task; reset for every new task. */
+  protected readonly reported = linkedSignal<unknown, 'solved' | 'not-yet' | undefined>({
+    source: this.task,
+    computation: () => undefined,
+  });
 
   /** Labels of the parts whose solution is open; reset for every new task. */
   protected readonly open = linkedSignal<unknown, ReadonlySet<string>>({

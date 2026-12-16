@@ -79,14 +79,28 @@
       <button type="button" class="btn" (click)="toggleAll()">
         {{ allOpen() ? 'Hide all solutions' : 'Show all solutions' }}
       </button>
-      <button
-        type="button"
-        class="btn"
-        (click)="solved()"
-        title="Your own judgement: compare with the solution first"
-      >
-        <span aria-hidden="true">🎉</span> I solved it
-      </button>
+      @if (reported(); as r) {
+        <span class="text-sm text-muted" role="status">
+          {{ r === 'solved' ? 'Saved as solved.' : 'Saved as not yet solved.' }}
+        </span>
+      } @else {
+        <button
+          type="button"
+          class="btn"
+          (click)="solved()"
+          title="Your own judgement: compare with the solution first"
+        >
+          <span aria-hidden="true">🎉</span> I solved it
+        </button>
+        <button
+          type="button"
+          class="btn"
+          (click)="notYet()"
+          title="Your own judgement: counts towards your progress on this task type"
+        >
+          Not yet
+        </button>
+      }
       <span class="ml-auto text-xs text-muted">
         {{ activeLevelInfo()?.label }} · seed {{ activeSeed() }}. The URL reproduces exactly this
         task.

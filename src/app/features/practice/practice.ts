@@ -5,8 +5,10 @@ import { TASK_TYPE_BY_ID } from '@content/exams/task-types';
 import { DRILLS, makeExercise, type Exercise, type Feedback } from '@kernel/drills';
 import { TASK_GENERATORS } from '@kernel/tasks';
 import { Celebration } from '../../services/celebration';
+import { PracticeProgress } from '../../services/practice-progress';
 import { ChapterChip } from '../../ui/chapter-chip/chapter-chip';
 import { MathTex } from '../../ui/math/math';
+import { ProgressBadge, tileClass } from '../../ui/progress-badge/progress-badge';
 import { RichText } from '../../ui/rich-text/rich-text';
 
 /** Seeds come from a simple counter mixed with a session salt — the kernel itself never draws randomness. */
@@ -45,7 +47,7 @@ export const PRAISE = [
 
 @Component({
   selector: 'app-practice',
-  imports: [RouterLink, ChapterChip, MathTex, RichText],
+  imports: [RouterLink, ChapterChip, MathTex, ProgressBadge, RichText],
   templateUrl: './practice.html',
 })
 export class Practice {
@@ -55,6 +57,8 @@ export class Practice {
 
   private readonly router = inject(Router);
   private readonly celebration = inject(Celebration);
+  protected readonly progress = inject(PracticeProgress);
+  protected readonly tileClass = tileClass;
   protected readonly drills = DRILLS;
   protected readonly generators = TASK_GENERATORS;
   protected readonly chapters = CHAPTERS;
@@ -84,6 +88,7 @@ export class Practice {
       untracked(() => {
         if (!id || !DRILLS.some((d) => d.id === id)) {
           this.current.set(undefined);
+          this.progress.refreshNow();
           return;
         }
         const seed = Number.isInteger(seedParam) && seedParam > 0 ? seedParam : freshSeed();
@@ -149,6 +154,7 @@ export class Practice {
     const first = this.feedback() === undefined;
     this.feedback.set(fb);
     if (first) {
+      void this.progress.record('drill', ex.drill, `seed:${ex.seed}`, fb.correct);
       this.score.update((s) => ({
         correct: s.correct + (fb.correct ? 1 : 0),
         attempted: s.attempted + 1,
@@ -166,6 +172,7 @@ export class Practice {
     const ex = this.current();
     if (!ex) return;
     if (this.feedback() === undefined) {
+      void this.progress.record('drill', ex.drill, `seed:${ex.seed}`, false);
       this.score.update((s) => ({ correct: s.correct, attempted: s.attempted + 1 }));
       this.streak.set(0);
       this.feedback.set({ correct: false, message: `Answer: ${ex.answer}` });

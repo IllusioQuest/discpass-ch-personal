@@ -205,11 +205,17 @@
     <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       @for (g of generators; track g.id) {
         <li>
+          @let ts = progress.status('task', g.id);
           <button
             type="button"
             class="card flex h-full w-full flex-col items-start gap-2 text-left hover:border-brand"
+            [class]="tileClass(ts)"
+            [style.--p]="ts?.ratio"
             (click)="openTask(g.id)"
           >
+            @if (ts) {
+              <app-progress-badge [status]="ts" />
+            }
             <app-chapter-chip [n]="g.chapter" [compact]="true" />
             <span class="font-semibold text-ink"><app-rich-text [text]="g.title" /></span>
             <span class="text-sm text-muted"><app-rich-text [text]="g.blurb" /></span>
@@ -234,11 +240,17 @@
           <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             @for (d of drillsOf(ch.n); track d.id) {
               <li>
+                @let ds = progress.status('drill', d.id);
                 <button
                   type="button"
                   class="card flex h-full w-full flex-col items-start gap-1 text-left hover:border-brand"
+                  [class]="tileClass(ds)"
+                  [style.--p]="ds?.ratio"
                   (click)="open(d.id)"
                 >
+                  @if (ds) {
+                    <app-progress-badge [status]="ds" />
+                  }
                   <span class="font-semibold text-ink"><app-rich-text [text]="d.title" /></span>
                   <span class="text-sm text-brand">Start →</span>
                 </button>
