@@ -17,16 +17,28 @@ import { MathRendererService } from '../../services/math-renderer.service';
     '[class.scroll-hint]': 'display()',
   },
   styles: `
+    /*
+     * Inline math flows with the text and may break between terms like
+     * KaTeX intends. It is deliberately not a scroll box: KaTeX makes
+     * sub-/superscript stacks 2px wider than their layout width (a Chrome
+     * workaround), which a scroll box turns into a useless scrollbar, and
+     * overflow-y: hidden clipped tall subscripts.
+     */
     :host {
-      display: inline-block;
+      display: inline;
+    }
+
+    /* Display math and marked derivation lines may be wider than a phone: these scroll. */
+    :host(.is-display),
+    :host(.scroll-hint) {
+      display: block;
       max-width: 100%;
       overflow-x: auto;
       overflow-y: hidden;
-      vertical-align: middle;
+      padding-block: 0.2em;
     }
 
     :host(.is-display) {
-      display: block;
       margin-block: 0.5rem;
     }
 
